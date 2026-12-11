@@ -7,7 +7,15 @@ function refreshBindings() {
   $$('[data-bind]').forEach(el => { const [o, k] = resolveBind(el.dataset.bind); const v = getPath(o, k); if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; });
   updateCounts();
 }
+function ytClean(s) { s = (s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/); return m ? 'https://www.youtube.com/watch?v=' + m[1] : s; }
+function updateGem() {
+  const out = $('#s1-gemout'); if (!out) return; const p = P(); const url = ytClean(p.s1.ytUrl); const mins = +p.s1.minutes > 0 ? +p.s1.minutes : 20;
+  const ok = /^https?:\/\/\S+$/.test(url); const msg = $('#s1-gemmsg');
+  out.value = (S.settings.geminiTpl || DEFAULT_SETTINGS.geminiTpl).replace(/\{URL\}/g, url || '(유튜브 링크를 넣어주세요)').replace(/\{분\}/g, mins);
+  if (msg) msg.textContent = !url ? '' : ok ? '' : '링크 형식이 아닌 것 같아요';
+}
 function updateCounts() {
+  updateGem();
   const p = P(); const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
   set('#s1-ocnt', `${(p.s1.orig || '').length.toLocaleString()}자`); set('#s1-dcnt', `${countChars(p.s1.draft).toLocaleString()}자 (공백 포함 · 줄바꿈 제외)`);
   set('#s1-fcnt', `최종 대본 ${countChars(p.s1.final).toLocaleString()}자`); set('#s2-icnt', `${countChars(p.s2.input).toLocaleString()}자`); set('#s2-fcnt', `최종 대본 ${countChars(p.s2.final).toLocaleString()}자`);
@@ -51,6 +59,7 @@ $('#s3-planapply').onclick = () => { try { applyPlanJson(); } catch (e) { alert(
 $('#s3-mkprompts').onclick = () => { if (!P().s3.plan) return alert('먼저 장면 설계를 실행하세요.'); buildPrompts(); };
 bindAction('#s3-numsuggest', 's3', '#s3-live', suggestNums);
 bindAction('#s3-narr', 's3', '#s3-narrinfo', runNarration);
+$('#s1-gemcopy').onclick = async () => { updateGem(); if (!P().s1.ytUrl) { $('#s1-gemmsg').textContent = '먼저 유튜브 링크를 넣어주세요'; return; } await copyText($('#s1-gemout').value); $('#s1-gemmsg').textContent = '✓ 복사했어요! 제미나이에 붙여넣으세요'; };
 $('#s3-bgmadd').onclick = () => $('#s3-bgmfile').click();
 $('#s3-bgmfile').onchange = async e => { await addBgmFiles([...e.target.files]); e.target.value = ''; };
 $('#s3-bgmvol').oninput = async e => { S.bgm = S.bgm || { vol: 12, tracks: [] }; S.bgm.vol = +e.target.value; $('#s3-bgmvolv').textContent = e.target.value; await idbSet('bgm:lib', S.bgm); };

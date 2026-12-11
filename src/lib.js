@@ -16,6 +16,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
+  geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
   anthropicKey: '', model: 'claude-opus-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
