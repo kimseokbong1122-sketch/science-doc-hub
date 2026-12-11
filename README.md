@@ -1,6 +1,6 @@
-# science-doc-hub
+# 과학다큐 (science-doc-hub)
 
-과학 다큐 제작 허브 — ① 저작권 수정 → ② 최종 검수 → ③ 영상 제작(HTML) → ④ 제목·설명·태그를 한 화면에서.
+과학다큐 — ① 저작권 수정 → ② 최종 검수 → ③ 영상 제작(HTML) → ④ 제목·설명·태그를 한 화면에서.
 
 - 사용: GitHub Pages 주소를 열고 설정 탭에 본인 API 키(Anthropic, ElevenLabs)를 입력합니다.
 - 키·프로젝트·배경음악은 사용하는 브라우저(IndexedDB/localStorage)에만 저장되며 서버로 올라가지 않습니다.
