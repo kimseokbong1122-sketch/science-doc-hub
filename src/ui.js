@@ -44,7 +44,7 @@ function bindAction(sel, stage, liveId, fn) {
 }
 
 /* ---------- 단계 버튼 ---------- */
-runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage);
+runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix, ['fx', 'ch']); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage); runStage3Auto = withProg(null, runStage3Auto, ['ck', 'pl']);
 bindAction('#s1-run', 's1', '#s1-live', runStage1);
 $('#s1-next').onclick = () => { const p = P(); p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); renderS2(); goto('s2'); };
 $('#s2-pull').onclick = () => { const p = P(); if (!p.s1.final) return alert('①의 최종 대본이 아직 없습니다.'); p.s2.input = p.s1.final; refreshBindings(); };
@@ -91,7 +91,7 @@ document.addEventListener('click', async e => {
 /* ---------- 한큐 ---------- */
 $('#s1-all').onclick = async () => {
   const b = $('#s1-all'), st = $('#all-status'), p = P(); b.disabled = true; $('#s1-run').disabled = true;
-  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
+  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PROG.scope = null; PROG.log = []; PROG.logT0 = Date.now(); plog('▶ 한큐 시작', 'o'); PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
   try {
     say('▶ 한큐 ① 원본 분석·전체 수정…'); await runStage1();
     p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); say('▶ 한큐 ② 1차 검수…'); await runReview();

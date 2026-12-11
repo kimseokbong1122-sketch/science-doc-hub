@@ -65,6 +65,7 @@ function log(msg, kind = '') {
   const b = $('#logbox'); const d = document.createElement('div'); if (kind) d.className = kind;
   d.textContent = new Date().toLocaleTimeString('ko-KR') + '  ' + msg; b.appendChild(d); b.scrollTop = b.scrollHeight;
   if (kind === 'e') b.classList.add('on');
+  try { plog(msg, kind); } catch (e) { }
 }
 
 /* ---------- 글자 수 · 문장 ---------- */
@@ -168,28 +169,42 @@ async function readStream(res, onText) {
 
 /* ---------- 진행 현황 (화면 상단 고정) ---------- */
 const PSTEPS = [['s1', '① 대본 작성'], ['rv', '② 1차 검수'], ['fx', '② 수정·확정'], ['ch', '② 챕터 나누기'], ['ck', '③ 자막 끊기'], ['pl', '③ 장면 설계·프롬프트'], ['s4', '④ 제목·설명·태그']];
-const PROG = { ov: {}, cur: null, waiting: null, t0: {}, all0: 0, allOn: false, msg: '', allMsg: '' };
+const PROG = { ov: {}, cur: null, waiting: null, t0: {}, all0: 0, allOn: false, msg: '', allMsg: '', scope: null, depth: 0, log: [], logT0: Date.now() };
+function plog(msg, kind = '') { PROG.log.push({ t: Date.now(), msg: String(msg), kind }); if (PROG.log.length > 80) PROG.log.shift(); progRender(); }
 function progData(k) { try { const p = P(); return { s1: !!p.s1.final, rv: !!p.s2.review, fx: !!p.s2.final, ch: !!p.s2.chInfo, ck: Object.keys(p.s3.chunks || {}).length > 0, pl: !!p.s3.plan, s4: !!p.s4.pkg }[k]; } catch (e) { return false; } }
 const progState = k => PROG.ov[k] || (progData(k) ? 'done' : 'idle');
 function progSet(k, st) { if (st === 'done' || st === 'idle') delete PROG.ov[k]; else PROG.ov[k] = st; if (st === 'run') { PROG.cur = k; PROG.t0[k] = Date.now(); PROG.msg = ''; } progRender(); }
-function withProg(k, fn) { return async function (...a) { progSet(k, 'run'); try { const r = await fn.apply(this, a); progSet(k, 'done'); return r; } catch (e) { progSet(k, 'err'); PROG.msg = e.message || String(e); throw e; } }; }
+function withProg(k, fn, scope) {
+  return async function (...a) {
+    const top = PROG.depth === 0; PROG.depth++;
+    if (top && !PROG.allOn) { PROG.scope = scope || [k]; PROG.log = []; PROG.logT0 = Date.now(); PROG.msg = ''; PROG.allMsg = ''; (scope || [k]).forEach(x => delete PROG.ov[x]); }
+    if (k) { progSet(k, 'run'); plog(`▶ ${(PSTEPS.find(x => x[0] === k) || [0, k])[1]} 시작`, 'o'); }
+    try { const r = await fn.apply(this, a); if (k) { progSet(k, 'done'); plog(`✅ ${(PSTEPS.find(x => x[0] === k) || [0, k])[1]} 끝 (${mmss(Date.now() - (PROG.t0[k] || Date.now()))})`, 'o'); } return r; }
+    catch (e) { if (k) { progSet(k, 'err'); } PROG.msg = e.message || String(e); plog('❌ ' + PROG.msg, 'e'); throw e; }
+    finally { PROG.depth--; }
+  };
+}
 function progWait(on, title, n) { PROG.waiting = on ? { title, n } : null; const k = PROG.cur; if (k && (PROG.ov[k] === 'run' || PROG.ov[k] === 'wait')) PROG.ov[k] = on ? 'wait' : 'run'; progRender(); }
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function progHTML() {
-  const states = PSTEPS.map(([k, n]) => [k, n, progState(k)]); const done = states.filter(x => x[2] === 'done').length; const pct = Math.round(done / PSTEPS.length * 100);
+function progHTML(full = true) {
+  const show = PROG.allOn || PROG.allMsg || PROG.scope; const list = PROG.scope && !PROG.allOn ? PSTEPS.filter(x => PROG.scope.includes(x[0])) : PSTEPS;
+  const states = list.map(([k, n]) => [k, n, progState(k)]); const done = states.filter(x => x[2] === 'done').length; const pct = states.length ? Math.round(done / states.length * 100) : 0;
   const ic = { done: '✅', run: '⏳', wait: '✋', err: '❌', pend: '○', idle: '○' }, tx = { done: '완료', run: '진행 중', wait: '내 차례', err: '오류', pend: '대기', idle: '' };
   const chips = states.map(([k, n, s]) => `<span class="pchip ${s}" title="${tx[s]}">${ic[s]} ${n}</span>`).join('<i class="parr">›</i>');
   const runK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'wait') || Object.keys(PROG.ov).find(k => PROG.ov[k] === 'run'); const errK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'err');
   const lab = k => (PSTEPS.find(x => x[0] === k) || [0, k])[1]; let line, cls = '';
   if (PROG.waiting) { line = `<b>✋ 지금 할 일</b> — 「${esc(PROG.waiting.title)}」 팝업에서 <b>프롬프트 복사</b> → claude.ai <b>새 대화</b>에 붙여넣기 → 답변 전체를 복사해 팝업에 붙여넣고 <b>적용</b> (이번이 ${PROG.waiting.n}번째 요청)`; cls = 'wait'; }
-  else if (runK) { line = `<b>⏳ ${esc(lab(runK))}</b> 처리 중… ${mmss(Date.now() - (PROG.t0[runK] || Date.now()))} 경과 <span class="hint">(사고·웹 검색 중에는 글자가 안 보일 수 있어요. 멈춘 게 아니에요)</span>`; cls = 'run'; }
+  else if (runK) { const last = PROG.log.length ? PROG.log[PROG.log.length - 1] : null; line = `<b>⏳ ${esc(lab(runK))}</b> 처리 중… ${mmss(Date.now() - (PROG.t0[runK] || Date.now()))} 경과${last ? ` · 방금: ${esc(last.msg.replace(/^[▶✅❌]\s*/, '').slice(0, 70))} (${mmss(Date.now() - last.t)} 전)` : ''}`; cls = 'run'; }
   else if (errK) { line = `<b>❌ ${esc(lab(errK))} 실패</b> — ${esc(PROG.msg || '로그를 확인하세요')}`; cls = 'err'; }
-  else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : 'done'; }
-  else line = done === PSTEPS.length ? '✅ 모든 단계가 완료되어 있어요' : '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
+  else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : /^✋/.test(PROG.allMsg) ? 'wait' : 'done'; }
+  else if (PROG.scope) { line = done === states.length ? '✅ 끝났어요' : '대기 중'; cls = 'done'; }
+  else line = '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
   const all = PROG.allOn ? ` · 한큐 전체 경과 ${mmss(Date.now() - PROG.all0)}` : '';
-  return `<div class="pchips">${chips}</div><div class="pbar"><i style="width:${pct}%"></i></div><div class="pline ${cls}">${line}<span class="hint"> · ${done}/${PSTEPS.length} 단계 완료${all}</span></div>`;
+  const cnt = show ? ` · ${done}/${states.length} 단계 완료${all}` : '';
+  const ent = PROG.log.slice(-8); const logh = full && ent.length ? `<div class="plog">${ent.map(e => `<div class="${e.kind}"><span>${mmss(e.t - PROG.logT0)}</span> ${esc(e.msg)}</div>`).join('')}</div>` : '';
+  return `${show ? `<div class="pchips">${chips}</div><div class="pbar"><i style="width:${pct}%"></i></div>` : ''}<div class="pline ${cls}">${line}<span class="hint">${cnt}</span></div>${logh}`;
 }
-function progRender() { const el = document.getElementById('prog'); if (el) el.innerHTML = progHTML(); const m = document.getElementById('man-prog'); if (m) m.innerHTML = progHTML(); }
+function progRender() { const el = document.getElementById('prog'); if (el) { el.innerHTML = progHTML(); const pl = el.querySelector('.plog'); if (pl) pl.scrollTop = pl.scrollHeight; } const m = document.getElementById('man-prog'); if (m) m.innerHTML = progHTML(false); }
 setInterval(() => { try { progRender(); } catch (e) { } }, 1000);
 
 /* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
@@ -216,11 +231,11 @@ function manualClaude(o) {
       <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
       <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
       <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
-    ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
+    ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); log(`수동 모드: 「${title}」 프롬프트 ${prompt.length.toLocaleString()}자를 만들었어요 → 팝업에서 복사·붙여넣기를 기다리는 중 (${MAN_N}번째 요청)`); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
     const close = () => { ov.remove(); progWait(false); };
     q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
     ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
-    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`수동 모드 응답 적용 (${MAN_LABEL[o.stage] || title}) · ${text.length.toLocaleString()}자`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
+    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`답변 ${text.length.toLocaleString()}자를 받았어요 → 앱이 결과를 분석·저장하는 중`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
     const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
     q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
     q('#man-copy').focus();
@@ -244,9 +259,10 @@ async function claude(o) {
           if (v.stp) body.tools = [{ type: v.stp, name: 'web_search', max_uses: st.maxSearches || 8 }];
           const headers = { 'content-type': 'application/json', 'x-api-key': st.anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
           if (v.fb) { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
+          if (hop === 0) log(`Claude(${model}) 요청 전송 — 노력 ${sc.effort || o.effort || st.effort}${v.stp ? ' · 웹 검색 사용' : ''}${v.fb ? ' · 대체모델 허용' : ''}`);
           const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body), signal: ABORT.signal });
           if (!res.ok) { let m = await res.text(); try { m = JSON.parse(m).error.message; } catch (e) { } const e = new Error(`Claude API ${res.status}: ${m}`); e.status = res.status; throw e; }
-          const r = await readStream(res, t => { acc += t; o.onText && o.onText(t, acc); });
+          let first = true; const r = await readStream(res, t => { if (first) { first = false; log(`응답 수신 시작 (${Math.round((Date.now() - t0) / 1000)}초 만에 첫 글자)`); } acc += t; o.onText && o.onText(t, acc); });
           usageT.in += r.usage.in; usageT.out += r.usage.out; r.urls.forEach(u => urls.add(u));
           if (r.stop === 'refusal') throw Object.assign(new Error('모델이 이 요청을 거부했습니다' + (r.details?.category ? ` (분류: ${r.details.category})` : '') + '. 설정에서 모델을 바꿔 다시 시도해 보세요.'), { fatal: true });
           if (r.stop === 'pause_turn') { messages = [...messages, { role: 'assistant', content: r.blocks }]; continue; }

@@ -38,9 +38,11 @@ async function runPackage() {
 {"pattern":"…","titles":[{"text":"…","recommended":true,"hasScientist":false,"why":"…"}],"description":{"p1":"…","p2":"…","p3":"…","p4":"…","source_note":"…"},"hashtags":["#…"],"tags":["…"],"chapters":[{"cue":1,"title":"…"}]}`;
   const cueTxt = cues.map(c => `${c.n}|${fmtClock(c.a)}|${String(c.text).replace(/\n/g, ' ').slice(0, 70)}`).join('\n');
   const user = `<SCRIPT>\n${s4.script.trim()}\n</SCRIPT>\n\n<SOURCES>\n${(s4.sources || '').trim()}\n</SOURCES>\n\n<SRT_CUES>\n${cueTxt}\n</SRT_CUES>\n\n<REFERENCE_TITLES>\n${(s4.refTitles || '').trim()}\n</REFERENCE_TITLES>\n\n<NOTES>\n${(s4.keywords || '').trim()}\n</NOTES>`;
+  log(`④ 요청 준비 — 대본 ${s4.script.length.toLocaleString()}자 · 자막 조각 ${cues.length}개`);
   const lv = makeLive('#s4-live', '④ 제목·설명·태그 작성');
   let r; try { r = await claude({ stage: 's4', system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let j; try { j = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('결과 JSON을 해석하지 못했습니다. 다시 실행해 주세요.'); }
+  log('④ 답변 JSON 해석 완료 → 제목·태그·해시태그 검증 중');
   /* --- 검증·보정 --- */
   const warns = []; let titles = (j.titles || []).slice(0, 3).map(t => ({ ...t, hasScientist: /과학자/.test(t.text) }));
   const sc = titles.filter(t => t.hasScientist).length; if (titles.length !== 3) warns.push(`제목이 ${titles.length}개입니다`); if (sc !== sci) warns.push(`'과학자' 포함 제목 ${sc}개 (설정은 ${sci}개)`);
@@ -58,6 +60,7 @@ async function runPackage() {
   const d = j.description || {}; const srcLines = (s4.sources || '').split('\n').map(l => l.trim()).filter(Boolean);
   const chapterBlock = chs.length >= 3 ? `⏱ 타임라인${est ? ' (추정 — 최종 영상 기준으로 시간을 확인하세요)' : ''}\n${chs.map(c => `${fmtClock(c.t)} ${c.title}`).join('\n')}` : '';
   const desc = [d.p1, d.p2, d.p3, d.p4].filter(Boolean).join('\n\n') + (chapterBlock ? '\n\n' + chapterBlock : '') + `\n\n자료 출처: ${d.source_note || ''}${srcLines.length ? '\n' + srcLines.join('\n') : ''}\n\n${hashtags.join(' ')}`;
+  log(`④ 설명·챕터 타임라인 조립 완료 — 검색 태그 ${tags.length}개(${tagLen(tags)}자) → 저장`);
   s4.pkg = { pattern: j.pattern || '', titles, warns, est, hashtags }; s4.desc = desc.trim(); s4.tags = tags.join(','); if (!s4.koTitle) { const rt = titles.find(t => t.recommended) || titles[0]; if (rt) s4.koTitle = rt.text; }
   lv.done(`✓ 완료 — 검색 태그 ${tags.length}개 · ${tagLen(tags)}자`); setDone('s4'); saveNow(); renderS4(); refreshBindings();
 }

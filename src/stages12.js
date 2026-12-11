@@ -5,8 +5,12 @@ const STYLE_RULE = `- 문체: 습니다체로 통일하고, 사람이 설명하�
 - 다음 표현은 습관적으로 반복하지 않습니다: '그런데 놀랍게도', '바로 여기서', '흥미로운 사실은', '이것이 바로', '단순히 ~가 아닙니다'.`;
 
 function makeLive(id, msg) {
-  const el = $(id); const st = { chars: 0, sec: 0 };
-  const r = () => { el.className = 'live'; el.textContent = `⏳ ${msg} — ${st.sec}초 경과 · ${st.chars.toLocaleString()}자 수신${st.chars ? '' : ' (웹 검색·사고 중일 수 있습니다)'}`; };
+  const el = $(id); const st = { chars: 0, sec: 0 }; const man = !!S.settings.manual;
+  const r = () => {
+    el.className = 'live';
+    if (man) el.textContent = st.chars ? `⚙ ${msg} — 답변 ${st.chars.toLocaleString()}자를 받아 분석·저장하는 중…` : `✋ ${msg} — 수동 모드: 팝업이 떠 있으면 안내대로 복사·붙여넣기를 해 주세요 (앱이 멈춘 게 아니라 당신의 답변을 기다리는 중이에요)`;
+    else el.textContent = `⏳ ${msg} — ${st.sec}초 경과 · ${st.chars.toLocaleString()}자 수신${st.chars ? '' : st.sec < 15 ? ' (Claude에 연결·요청 중)' : ' (웹 검색·생각 중일 수 있어요 — 아직 첫 글자 전)'}`;
+  };
   r(); return { onText: (t, acc) => { st.chars = acc.length; r(); }, onTick: s => { st.sec = s; r(); }, done: m => { el.className = 'live'; el.textContent = m || ''; }, fail: e => { el.className = 'live err'; el.textContent = '❌ ' + (e.message || e); } };
 }
 const markdownBlock = (id, t) => { $(id).innerHTML = md(t || ''); };
@@ -95,11 +99,14 @@ async function runStage1() {
   const sys = SKILLS.revision + addRev({ minutes: minutes > 0 ? minutes + '분' : '(지정 없음 · 1차 대본 분량 유지)', cpm, modeLabel: s.mode === 'keep' ? '1차 대본 글자 수 유지' : '선택한 시간 × 분당 글자 수', target, lo, hi, draftLen });
   const user = `<ORIGINAL>\n${s.orig.trim()}\n</ORIGINAL>\n\n<DRAFT>\n${s.draft.trim()}\n</DRAFT>`;
   const messages = [{ role: 'user', content: user }];
+  log(`① 입력 확인 완료 — 원본 ${s.orig.length.toLocaleString()}자 · 1차 대본 ${draftLen.toLocaleString()}자 · 목표 ${target.toLocaleString()}자(${lo.toLocaleString()}~${hi.toLocaleString()}자)`);
   const lv = makeLive('#s1-live', '① 원본 분석 · 팩트체크 · 전체 수정');
   let r; try { r = await claude({ stage: 's1', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let script = cleanScript(section(r.text, 'FINAL_SCRIPT'));
+  log(script ? `① 답변에서 대본 추출: ${countChars(script).toLocaleString()}자 (목표 ${target.toLocaleString()}자)` : '① ⚠ 답변에서 <<<FINAL_SCRIPT>>> 구분자를 못 찾았어요', script ? '' : 'e');
   if (!script) { s.analysis = r.text; renderS1(); throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 응답 원문은 분석 칸에 표시했습니다. 다시 실행해 주세요.'); }
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target, label: '①', live: '#s1-live' });
+  log(`① 글자 수 확정 ${best.len.toLocaleString()}자 → 결과 저장 중`);
   s.final = best.script; s.analysis = section(r.text, 'ANALYSIS'); s.verify = section(r.text, 'VERIFY'); s.sources = section(r.text, 'SOURCES'); s.seen = [...r.urls];
   s.stats = { minutes: minutes > 0 ? minutes : 0, cpm, target, base: draftLen, baseLabel: '1차 대본 글자 수', final: best.len };
   lv.done(`✓ 완료 — 최종 ${best.len.toLocaleString()}자 (목표 ${target.toLocaleString()}자)`); setDone('s1'); saveNow(); renderS1();
@@ -139,18 +146,19 @@ ${STYLE_RULE}`;
 async function runReview() {
   const p = P(), s = p.s2; if (!s.input.trim()) throw new Error('검수할 대본이 비어 있습니다.');
   const lv = makeLive('#s2-live', '② 1차 검수 (팩트체크·흐름·TTS)');
-  const sys = SKILLS.review + addRvw(false);
+  const sys = SKILLS.review + addRvw(false); log(`② 1차 검수 요청 준비 — 대본 ${countChars(s.input).toLocaleString()}자`);
   let r; try { r = await claude({ stage: 's2', system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n</SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  log(`② 1차 검수 결과 ${r.text.length.toLocaleString()}자 받음 → 저장`);
   s.review = r.text.trim(); s.seen = [...r.urls]; lv.done('✓ 1차 검수 완료 — 아래 결과를 확인하고 승인하세요.'); saveNow(); renderS2();
 }
 async function runReviewFix() {
   const p = P(), s = p.s2; if (!s.review) throw new Error('먼저 1차 검수를 실행하세요.');
   const n = countChars(s.input), lo = Math.round(n * .97), hi = Math.round(n * 1.03);
-  const sys = SKILLS.review + addRvw(true);
+  const sys = SKILLS.review + addRvw(true); log(`② 승인 반영 요청 준비 — 입력 ${n.toLocaleString()}자, 목표 ${lo.toLocaleString()}~${hi.toLocaleString()}자`);
   const messages = [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n</SCRIPT>` }, { role: 'assistant', content: s.review }, { role: 'user', content: askRvwB(n, lo, hi) }];
   const lv = makeLive('#s2-live', '② 승인 반영 — 전체 수정 대본 작성');
   let r; try { r = await claude({ stage: 's2', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
-  const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
+  const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); log(script ? `② 답변에서 최종 대본 추출: ${countChars(script).toLocaleString()}자` : '② ⚠ 최종 대본 구분자를 못 찾았어요', script ? '' : 'e'); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target: n, label: '②', live: '#s2-live' });
   s.final = best.script; s.changes = section(r.text, 'CHANGES'); s.sources = section(r.text, 'SOURCES'); s.seen = [...new Set([...(s.seen || []), ...r.urls])];
   s.stats = { cpm: +P().s1.cpm || S.settings.cpm, target: n, base: n, baseLabel: '입력 대본 글자 수', final: best.len };
@@ -202,6 +210,7 @@ async function runChapters(fromFix) {
   const p = P(), s = p.s2, N = chCount(); if (!s.final) throw new Error('먼저 최종 대본을 만드세요(②).'); if (N < 1) { return; }
   const before = s.final, paras = paragraphsOf(before); if (paras.length < N + 1) throw new Error(`문단이 ${paras.length}개뿐이라 오프닝 + ${N}개 챕터로 나눌 수 없습니다. 문단(빈 줄) 구분을 확인해 주세요.`);
   const lens = paras.map(x => countChars(x)); const total = lens.reduce((a, b) => a + b, 0);
+  log(`② 챕터 나누기 준비 — 문단 ${paras.length}개 · 총 ${total.toLocaleString()}자 · 오프닝 제외 ${N}개`);
   const lv = makeLive('#s2-live', `② 챕터 나누기 — 분량 그대로 · 오프닝 제외 ${N}개`);
   const sys = CH_SYS.replace(/\{N\}/g, N); const user = paras.map((x, i) => `[P${i + 1}] (${lens[i]}자) ${x}`).join('\n\n');
   let ch = null, err = ''; const messages = [{ role: 'user', content: `<SCRIPT paragraphs="${paras.length}" total_chars="${total}">\n${user}\n</SCRIPT>\n오프닝 제외 ${N}개 챕터의 시작 문단 번호와 제목을 JSON으로 주세요.` }];
@@ -215,6 +224,7 @@ async function runChapters(fromFix) {
     } catch (e) { err = e.message; messages.push({ role: 'assistant', content: r.text }, { role: 'user', content: `형식 오류: ${err}. 규칙에 맞게 JSON만 다시 주세요.` }); }
   }
   if (!ch) { lv.fail(new Error(err)); throw new Error('챕터 구분 결과가 규칙에 맞지 않았습니다: ' + err); }
+  log(`② 챕터 구분 해석 완료: 시작 문단 ${ch.map(c => c.start).join(', ')} → 제목 줄 끼워 넣는 중 (본문은 그대로)`);
   const out = []; const open = paras.slice(0, ch[0].start - 1); out.push(open.join('\n\n'));
   ch.forEach((c, i) => { const end = i + 1 < ch.length ? ch[i + 1].start - 1 : paras.length; out.push(`#${i + 1}. ${c.title}\n` + paras.slice(c.start - 1, end).join('\n\n')); });
   const after = out.join('\n\n');

@@ -85,11 +85,14 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 .pbar{height:5px;background:#eee6d6;border-radius:3px;margin:6px 0 5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .4s}
 .pline{font-size:13.5px}.pline.wait{background:#fff3c4;border-radius:6px;padding:4px 8px}.pline.err{color:var(--er)}
 .prog-in{margin:-4px -6px 10px;padding:6px 8px;background:#fffaf0;border:1px solid var(--ln);border-radius:10px}
+
+.plog{margin-top:6px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#5f5547;max-height:150px;overflow:auto;border-top:1px dashed var(--ln);padding-top:5px}
+.plog span{color:#a89d89;margin-right:6px}.plog .e{color:var(--er)}.plog .o{color:#245a2c}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔬 과학다큐 <small id="ver" style="font-size:11px;font-weight:400;opacity:.6">수동모드 지원판 · 12/11 22:51</small></h1>
+  <h1>🔬 과학다큐 <small id="ver" style="font-size:11px;font-weight:400;opacity:.6">수동모드 지원판 · 12/11 22:57</small></h1>
   <select id="projSel" title="프로젝트"></select>
   <button class="b" id="btnNewProj" style="padding:4px 10px">＋ 새 영상</button>
   <span class="sp"></span>
@@ -638,6 +641,7 @@ function log(msg, kind = '') {
   const b = $('#logbox'); const d = document.createElement('div'); if (kind) d.className = kind;
   d.textContent = new Date().toLocaleTimeString('ko-KR') + '  ' + msg; b.appendChild(d); b.scrollTop = b.scrollHeight;
   if (kind === 'e') b.classList.add('on');
+  try { plog(msg, kind); } catch (e) { }
 }
 
 /* ---------- 글자 수 · 문장 ---------- */
@@ -741,28 +745,42 @@ async function readStream(res, onText) {
 
 /* ---------- 진행 현황 (화면 상단 고정) ---------- */
 const PSTEPS = [['s1', '① 대본 작성'], ['rv', '② 1차 검수'], ['fx', '② 수정·확정'], ['ch', '② 챕터 나누기'], ['ck', '③ 자막 끊기'], ['pl', '③ 장면 설계·프롬프트'], ['s4', '④ 제목·설명·태그']];
-const PROG = { ov: {}, cur: null, waiting: null, t0: {}, all0: 0, allOn: false, msg: '', allMsg: '' };
+const PROG = { ov: {}, cur: null, waiting: null, t0: {}, all0: 0, allOn: false, msg: '', allMsg: '', scope: null, depth: 0, log: [], logT0: Date.now() };
+function plog(msg, kind = '') { PROG.log.push({ t: Date.now(), msg: String(msg), kind }); if (PROG.log.length > 80) PROG.log.shift(); progRender(); }
 function progData(k) { try { const p = P(); return { s1: !!p.s1.final, rv: !!p.s2.review, fx: !!p.s2.final, ch: !!p.s2.chInfo, ck: Object.keys(p.s3.chunks || {}).length > 0, pl: !!p.s3.plan, s4: !!p.s4.pkg }[k]; } catch (e) { return false; } }
 const progState = k => PROG.ov[k] || (progData(k) ? 'done' : 'idle');
 function progSet(k, st) { if (st === 'done' || st === 'idle') delete PROG.ov[k]; else PROG.ov[k] = st; if (st === 'run') { PROG.cur = k; PROG.t0[k] = Date.now(); PROG.msg = ''; } progRender(); }
-function withProg(k, fn) { return async function (...a) { progSet(k, 'run'); try { const r = await fn.apply(this, a); progSet(k, 'done'); return r; } catch (e) { progSet(k, 'err'); PROG.msg = e.message || String(e); throw e; } }; }
+function withProg(k, fn, scope) {
+  return async function (...a) {
+    const top = PROG.depth === 0; PROG.depth++;
+    if (top && !PROG.allOn) { PROG.scope = scope || [k]; PROG.log = []; PROG.logT0 = Date.now(); PROG.msg = ''; PROG.allMsg = ''; (scope || [k]).forEach(x => delete PROG.ov[x]); }
+    if (k) { progSet(k, 'run'); plog(`▶ ${(PSTEPS.find(x => x[0] === k) || [0, k])[1]} 시작`, 'o'); }
+    try { const r = await fn.apply(this, a); if (k) { progSet(k, 'done'); plog(`✅ ${(PSTEPS.find(x => x[0] === k) || [0, k])[1]} 끝 (${mmss(Date.now() - (PROG.t0[k] || Date.now()))})`, 'o'); } return r; }
+    catch (e) { if (k) { progSet(k, 'err'); } PROG.msg = e.message || String(e); plog('❌ ' + PROG.msg, 'e'); throw e; }
+    finally { PROG.depth--; }
+  };
+}
 function progWait(on, title, n) { PROG.waiting = on ? { title, n } : null; const k = PROG.cur; if (k && (PROG.ov[k] === 'run' || PROG.ov[k] === 'wait')) PROG.ov[k] = on ? 'wait' : 'run'; progRender(); }
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function progHTML() {
-  const states = PSTEPS.map(([k, n]) => [k, n, progState(k)]); const done = states.filter(x => x[2] === 'done').length; const pct = Math.round(done / PSTEPS.length * 100);
+function progHTML(full = true) {
+  const show = PROG.allOn || PROG.allMsg || PROG.scope; const list = PROG.scope && !PROG.allOn ? PSTEPS.filter(x => PROG.scope.includes(x[0])) : PSTEPS;
+  const states = list.map(([k, n]) => [k, n, progState(k)]); const done = states.filter(x => x[2] === 'done').length; const pct = states.length ? Math.round(done / states.length * 100) : 0;
   const ic = { done: '✅', run: '⏳', wait: '✋', err: '❌', pend: '○', idle: '○' }, tx = { done: '완료', run: '진행 중', wait: '내 차례', err: '오류', pend: '대기', idle: '' };
   const chips = states.map(([k, n, s]) => `<span class="pchip ${s}" title="${tx[s]}">${ic[s]} ${n}</span>`).join('<i class="parr">›</i>');
   const runK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'wait') || Object.keys(PROG.ov).find(k => PROG.ov[k] === 'run'); const errK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'err');
   const lab = k => (PSTEPS.find(x => x[0] === k) || [0, k])[1]; let line, cls = '';
   if (PROG.waiting) { line = `<b>✋ 지금 할 일</b> — 「${esc(PROG.waiting.title)}」 팝업에서 <b>프롬프트 복사</b> → claude.ai <b>새 대화</b>에 붙여넣기 → 답변 전체를 복사해 팝업에 붙여넣고 <b>적용</b> (이번이 ${PROG.waiting.n}번째 요청)`; cls = 'wait'; }
-  else if (runK) { line = `<b>⏳ ${esc(lab(runK))}</b> 처리 중… ${mmss(Date.now() - (PROG.t0[runK] || Date.now()))} 경과 <span class="hint">(사고·웹 검색 중에는 글자가 안 보일 수 있어요. 멈춘 게 아니에요)</span>`; cls = 'run'; }
+  else if (runK) { const last = PROG.log.length ? PROG.log[PROG.log.length - 1] : null; line = `<b>⏳ ${esc(lab(runK))}</b> 처리 중… ${mmss(Date.now() - (PROG.t0[runK] || Date.now()))} 경과${last ? ` · 방금: ${esc(last.msg.replace(/^[▶✅❌]\s*/, '').slice(0, 70))} (${mmss(Date.now() - last.t)} 전)` : ''}`; cls = 'run'; }
   else if (errK) { line = `<b>❌ ${esc(lab(errK))} 실패</b> — ${esc(PROG.msg || '로그를 확인하세요')}`; cls = 'err'; }
-  else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : 'done'; }
-  else line = done === PSTEPS.length ? '✅ 모든 단계가 완료되어 있어요' : '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
+  else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : /^✋/.test(PROG.allMsg) ? 'wait' : 'done'; }
+  else if (PROG.scope) { line = done === states.length ? '✅ 끝났어요' : '대기 중'; cls = 'done'; }
+  else line = '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
   const all = PROG.allOn ? ` · 한큐 전체 경과 ${mmss(Date.now() - PROG.all0)}` : '';
-  return `<div class="pchips">${chips}</div><div class="pbar"><i style="width:${pct}%"></i></div><div class="pline ${cls}">${line}<span class="hint"> · ${done}/${PSTEPS.length} 단계 완료${all}</span></div>`;
+  const cnt = show ? ` · ${done}/${states.length} 단계 완료${all}` : '';
+  const ent = PROG.log.slice(-8); const logh = full && ent.length ? `<div class="plog">${ent.map(e => `<div class="${e.kind}"><span>${mmss(e.t - PROG.logT0)}</span> ${esc(e.msg)}</div>`).join('')}</div>` : '';
+  return `${show ? `<div class="pchips">${chips}</div><div class="pbar"><i style="width:${pct}%"></i></div>` : ''}<div class="pline ${cls}">${line}<span class="hint">${cnt}</span></div>${logh}`;
 }
-function progRender() { const el = document.getElementById('prog'); if (el) el.innerHTML = progHTML(); const m = document.getElementById('man-prog'); if (m) m.innerHTML = progHTML(); }
+function progRender() { const el = document.getElementById('prog'); if (el) { el.innerHTML = progHTML(); const pl = el.querySelector('.plog'); if (pl) pl.scrollTop = pl.scrollHeight; } const m = document.getElementById('man-prog'); if (m) m.innerHTML = progHTML(false); }
 setInterval(() => { try { progRender(); } catch (e) { } }, 1000);
 
 /* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
@@ -789,11 +807,11 @@ function manualClaude(o) {
       <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
       <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
       <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
-    ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
+    ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); log(`수동 모드: 「${title}」 프롬프트 ${prompt.length.toLocaleString()}자를 만들었어요 → 팝업에서 복사·붙여넣기를 기다리는 중 (${MAN_N}번째 요청)`); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
     const close = () => { ov.remove(); progWait(false); };
     q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
     ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
-    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`수동 모드 응답 적용 (${MAN_LABEL[o.stage] || title}) · ${text.length.toLocaleString()}자`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
+    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`답변 ${text.length.toLocaleString()}자를 받았어요 → 앱이 결과를 분석·저장하는 중`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
     const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
     q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
     q('#man-copy').focus();
@@ -817,9 +835,10 @@ async function claude(o) {
           if (v.stp) body.tools = [{ type: v.stp, name: 'web_search', max_uses: st.maxSearches || 8 }];
           const headers = { 'content-type': 'application/json', 'x-api-key': st.anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
           if (v.fb) { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
+          if (hop === 0) log(`Claude(${model}) 요청 전송 — 노력 ${sc.effort || o.effort || st.effort}${v.stp ? ' · 웹 검색 사용' : ''}${v.fb ? ' · 대체모델 허용' : ''}`);
           const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body), signal: ABORT.signal });
           if (!res.ok) { let m = await res.text(); try { m = JSON.parse(m).error.message; } catch (e) { } const e = new Error(`Claude API ${res.status}: ${m}`); e.status = res.status; throw e; }
-          const r = await readStream(res, t => { acc += t; o.onText && o.onText(t, acc); });
+          let first = true; const r = await readStream(res, t => { if (first) { first = false; log(`응답 수신 시작 (${Math.round((Date.now() - t0) / 1000)}초 만에 첫 글자)`); } acc += t; o.onText && o.onText(t, acc); });
           usageT.in += r.usage.in; usageT.out += r.usage.out; r.urls.forEach(u => urls.add(u));
           if (r.stop === 'refusal') throw Object.assign(new Error('모델이 이 요청을 거부했습니다' + (r.details?.category ? ` (분류: ${r.details.category})` : '') + '. 설정에서 모델을 바꿔 다시 시도해 보세요.'), { fatal: true });
           if (r.stop === 'pause_turn') { messages = [...messages, { role: 'assistant', content: r.blocks }]; continue; }
@@ -886,8 +905,12 @@ const STYLE_RULE = `- 문체: 습니다체로 통일하고, 사람이 설명하�
 - 다음 표현은 습관적으로 반복하지 않습니다: '그런데 놀랍게도', '바로 여기서', '흥미로운 사실은', '이것이 바로', '단순히 ~가 아닙니다'.`;
 
 function makeLive(id, msg) {
-  const el = $(id); const st = { chars: 0, sec: 0 };
-  const r = () => { el.className = 'live'; el.textContent = `⏳ ${msg} — ${st.sec}초 경과 · ${st.chars.toLocaleString()}자 수신${st.chars ? '' : ' (웹 검색·사고 중일 수 있습니다)'}`; };
+  const el = $(id); const st = { chars: 0, sec: 0 }; const man = !!S.settings.manual;
+  const r = () => {
+    el.className = 'live';
+    if (man) el.textContent = st.chars ? `⚙ ${msg} — 답변 ${st.chars.toLocaleString()}자를 받아 분석·저장하는 중…` : `✋ ${msg} — 수동 모드: 팝업이 떠 있으면 안내대로 복사·붙여넣기를 해 주세요 (앱이 멈춘 게 아니라 당신의 답변을 기다리는 중이에요)`;
+    else el.textContent = `⏳ ${msg} — ${st.sec}초 경과 · ${st.chars.toLocaleString()}자 수신${st.chars ? '' : st.sec < 15 ? ' (Claude에 연결·요청 중)' : ' (웹 검색·생각 중일 수 있어요 — 아직 첫 글자 전)'}`;
+  };
   r(); return { onText: (t, acc) => { st.chars = acc.length; r(); }, onTick: s => { st.sec = s; r(); }, done: m => { el.className = 'live'; el.textContent = m || ''; }, fail: e => { el.className = 'live err'; el.textContent = '❌ ' + (e.message || e); } };
 }
 const markdownBlock = (id, t) => { $(id).innerHTML = md(t || ''); };
@@ -976,11 +999,14 @@ async function runStage1() {
   const sys = SKILLS.revision + addRev({ minutes: minutes > 0 ? minutes + '분' : '(지정 없음 · 1차 대본 분량 유지)', cpm, modeLabel: s.mode === 'keep' ? '1차 대본 글자 수 유지' : '선택한 시간 × 분당 글자 수', target, lo, hi, draftLen });
   const user = `<ORIGINAL>\n${s.orig.trim()}\n</ORIGINAL>\n\n<DRAFT>\n${s.draft.trim()}\n</DRAFT>`;
   const messages = [{ role: 'user', content: user }];
+  log(`① 입력 확인 완료 — 원본 ${s.orig.length.toLocaleString()}자 · 1차 대본 ${draftLen.toLocaleString()}자 · 목표 ${target.toLocaleString()}자(${lo.toLocaleString()}~${hi.toLocaleString()}자)`);
   const lv = makeLive('#s1-live', '① 원본 분석 · 팩트체크 · 전체 수정');
   let r; try { r = await claude({ stage: 's1', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let script = cleanScript(section(r.text, 'FINAL_SCRIPT'));
+  log(script ? `① 답변에서 대본 추출: ${countChars(script).toLocaleString()}자 (목표 ${target.toLocaleString()}자)` : '① ⚠ 답변에서 <<<FINAL_SCRIPT>>> 구분자를 못 찾았어요', script ? '' : 'e');
   if (!script) { s.analysis = r.text; renderS1(); throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 응답 원문은 분석 칸에 표시했습니다. 다시 실행해 주세요.'); }
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target, label: '①', live: '#s1-live' });
+  log(`① 글자 수 확정 ${best.len.toLocaleString()}자 → 결과 저장 중`);
   s.final = best.script; s.analysis = section(r.text, 'ANALYSIS'); s.verify = section(r.text, 'VERIFY'); s.sources = section(r.text, 'SOURCES'); s.seen = [...r.urls];
   s.stats = { minutes: minutes > 0 ? minutes : 0, cpm, target, base: draftLen, baseLabel: '1차 대본 글자 수', final: best.len };
   lv.done(`✓ 완료 — 최종 ${best.len.toLocaleString()}자 (목표 ${target.toLocaleString()}자)`); setDone('s1'); saveNow(); renderS1();
@@ -1020,18 +1046,19 @@ ${STYLE_RULE}`;
 async function runReview() {
   const p = P(), s = p.s2; if (!s.input.trim()) throw new Error('검수할 대본이 비어 있습니다.');
   const lv = makeLive('#s2-live', '② 1차 검수 (팩트체크·흐름·TTS)');
-  const sys = SKILLS.review + addRvw(false);
+  const sys = SKILLS.review + addRvw(false); log(`② 1차 검수 요청 준비 — 대본 ${countChars(s.input).toLocaleString()}자`);
   let r; try { r = await claude({ stage: 's2', system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n<\/SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  log(`② 1차 검수 결과 ${r.text.length.toLocaleString()}자 받음 → 저장`);
   s.review = r.text.trim(); s.seen = [...r.urls]; lv.done('✓ 1차 검수 완료 — 아래 결과를 확인하고 승인하세요.'); saveNow(); renderS2();
 }
 async function runReviewFix() {
   const p = P(), s = p.s2; if (!s.review) throw new Error('먼저 1차 검수를 실행하세요.');
   const n = countChars(s.input), lo = Math.round(n * .97), hi = Math.round(n * 1.03);
-  const sys = SKILLS.review + addRvw(true);
+  const sys = SKILLS.review + addRvw(true); log(`② 승인 반영 요청 준비 — 입력 ${n.toLocaleString()}자, 목표 ${lo.toLocaleString()}~${hi.toLocaleString()}자`);
   const messages = [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n<\/SCRIPT>` }, { role: 'assistant', content: s.review }, { role: 'user', content: askRvwB(n, lo, hi) }];
   const lv = makeLive('#s2-live', '② 승인 반영 — 전체 수정 대본 작성');
   let r; try { r = await claude({ stage: 's2', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
-  const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
+  const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); log(script ? `② 답변에서 최종 대본 추출: ${countChars(script).toLocaleString()}자` : '② ⚠ 최종 대본 구분자를 못 찾았어요', script ? '' : 'e'); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target: n, label: '②', live: '#s2-live' });
   s.final = best.script; s.changes = section(r.text, 'CHANGES'); s.sources = section(r.text, 'SOURCES'); s.seen = [...new Set([...(s.seen || []), ...r.urls])];
   s.stats = { cpm: +P().s1.cpm || S.settings.cpm, target: n, base: n, baseLabel: '입력 대본 글자 수', final: best.len };
@@ -1083,6 +1110,7 @@ async function runChapters(fromFix) {
   const p = P(), s = p.s2, N = chCount(); if (!s.final) throw new Error('먼저 최종 대본을 만드세요(②).'); if (N < 1) { return; }
   const before = s.final, paras = paragraphsOf(before); if (paras.length < N + 1) throw new Error(`문단이 ${paras.length}개뿐이라 오프닝 + ${N}개 챕터로 나눌 수 없습니다. 문단(빈 줄) 구분을 확인해 주세요.`);
   const lens = paras.map(x => countChars(x)); const total = lens.reduce((a, b) => a + b, 0);
+  log(`② 챕터 나누기 준비 — 문단 ${paras.length}개 · 총 ${total.toLocaleString()}자 · 오프닝 제외 ${N}개`);
   const lv = makeLive('#s2-live', `② 챕터 나누기 — 분량 그대로 · 오프닝 제외 ${N}개`);
   const sys = CH_SYS.replace(/\{N\}/g, N); const user = paras.map((x, i) => `[P${i + 1}] (${lens[i]}자) ${x}`).join('\n\n');
   let ch = null, err = ''; const messages = [{ role: 'user', content: `<SCRIPT paragraphs="${paras.length}" total_chars="${total}">\n${user}\n<\/SCRIPT>\n오프닝 제외 ${N}개 챕터의 시작 문단 번호와 제목을 JSON으로 주세요.` }];
@@ -1096,6 +1124,7 @@ async function runChapters(fromFix) {
     } catch (e) { err = e.message; messages.push({ role: 'assistant', content: r.text }, { role: 'user', content: `형식 오류: ${err}. 규칙에 맞게 JSON만 다시 주세요.` }); }
   }
   if (!ch) { lv.fail(new Error(err)); throw new Error('챕터 구분 결과가 규칙에 맞지 않았습니다: ' + err); }
+  log(`② 챕터 구분 해석 완료: 시작 문단 ${ch.map(c => c.start).join(', ')} → 제목 줄 끼워 넣는 중 (본문은 그대로)`);
   const out = []; const open = paras.slice(0, ch[0].start - 1); out.push(open.join('\n\n'));
   ch.forEach((c, i) => { const end = i + 1 < ch.length ? ch[i + 1].start - 1 : paras.length; out.push(`#${i + 1}. ${c.title}\n` + paras.slice(c.start - 1, end).join('\n\n')); });
   const after = out.join('\n\n');
@@ -1142,6 +1171,7 @@ const dropPunct = s => s.replace(/(?<!\d)[.,]|[.,](?!\d)/g, '');
 const stripPunct = s => s.replace(/[.,?!…“”"'’‘]/g, '').replace(/\s+/g, '');
 async function runChunks() {
   const parsed = s3Parsed(); const s3 = P().s3;
+  log(`③ 자막 끊기 준비 — ${parsed.sentences.length}문장`);
   const lv = makeLive('#s3-live', '3-2 자막 끊기');
   const list = parsed.sentences.map(x => `S${x.i}: ${x.text}`).join('\n');
   const sys = `당신은 방송 자막 편집자입니다. 각 문장을 화면에 한 번에 한 조각씩 보여 줄 '의미 단위' 조각으로 나눕니다.
@@ -1151,6 +1181,7 @@ async function runChunks() {
 - 글자를 바꾸거나 빼거나 더하지 마세요. 오직 조각 사이에 ' | '를 넣어 나누기만 합니다.
 - 출력은 입력과 같은 줄 수로, 각 줄 형식은 정확히 "S번호: 조각1 | 조각2 | 조각3". 다른 설명은 쓰지 마세요.`;
   let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  log(`③ 자막 조각 답변 ${r.text.split('\n').filter(x => x.trim()).length}줄 받음 → 원문과 글자 대조 중`);
   const got = {}; r.text.split('\n').forEach(l => { const m = l.match(/^\s*S(\d+)\s*:\s*(.+)$/); if (m) got[+m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean); });
   let bad = 0; s3.chunks = {};
   for (const x of parsed.sentences) {
@@ -1254,10 +1285,12 @@ function normalizePlan(raw, parsed) {
   return { plan, warns };
 }
 async function runPlan() {
-  const parsed = s3Parsed(); const s3 = P().s3; const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
+  const parsed = s3Parsed(); const s3 = P().s3; log(`③ 장면 설계 준비 — ${parsed.sentences.length}문장 (시간이 가장 오래 걸리는 단계예요)`); const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
   let r; try { r = await claude({ stage: 's3', system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let raw; try { raw = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('설계 JSON을 해석하지 못했습니다. 다시 실행해 주세요. (' + e.message + ')'); }
+  log('③ 설계 JSON 해석 완료 → 장면 연속성·자산 참조·등장 단어(at) 검증 중');
   const { plan, warns } = normalizePlan(raw, parsed); plan.warns = warns; s3.plan = plan; s3.planJson = JSON.stringify(plan, null, 1);
+  log(`③ 검증 끝: 장면 ${plan.scenes.length}개 · 확인할 항목 ${warns.length}건 → 프롬프트 TXT 만드는 중`);
   lv.done(`✓ 장면 ${plan.scenes.length}개 설계${warns.length ? ` · 확인할 항목 ${warns.length}건` : ''}`); saveNow(); renderPlan(); buildPrompts();
 }
 function renderPlan() {
@@ -1455,9 +1488,11 @@ async function runPackage() {
 {"pattern":"…","titles":[{"text":"…","recommended":true,"hasScientist":false,"why":"…"}],"description":{"p1":"…","p2":"…","p3":"…","p4":"…","source_note":"…"},"hashtags":["#…"],"tags":["…"],"chapters":[{"cue":1,"title":"…"}]}`;
   const cueTxt = cues.map(c => `${c.n}|${fmtClock(c.a)}|${String(c.text).replace(/\n/g, ' ').slice(0, 70)}`).join('\n');
   const user = `<SCRIPT>\n${s4.script.trim()}\n<\/SCRIPT>\n\n<SOURCES>\n${(s4.sources || '').trim()}\n</SOURCES>\n\n<SRT_CUES>\n${cueTxt}\n</SRT_CUES>\n\n<REFERENCE_TITLES>\n${(s4.refTitles || '').trim()}\n</REFERENCE_TITLES>\n\n<NOTES>\n${(s4.keywords || '').trim()}\n</NOTES>`;
+  log(`④ 요청 준비 — 대본 ${s4.script.length.toLocaleString()}자 · 자막 조각 ${cues.length}개`);
   const lv = makeLive('#s4-live', '④ 제목·설명·태그 작성');
   let r; try { r = await claude({ stage: 's4', system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let j; try { j = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('결과 JSON을 해석하지 못했습니다. 다시 실행해 주세요.'); }
+  log('④ 답변 JSON 해석 완료 → 제목·태그·해시태그 검증 중');
   /* --- 검증·보정 --- */
   const warns = []; let titles = (j.titles || []).slice(0, 3).map(t => ({ ...t, hasScientist: /과학자/.test(t.text) }));
   const sc = titles.filter(t => t.hasScientist).length; if (titles.length !== 3) warns.push(`제목이 ${titles.length}개입니다`); if (sc !== sci) warns.push(`'과학자' 포함 제목 ${sc}개 (설정은 ${sci}개)`);
@@ -1475,6 +1510,7 @@ async function runPackage() {
   const d = j.description || {}; const srcLines = (s4.sources || '').split('\n').map(l => l.trim()).filter(Boolean);
   const chapterBlock = chs.length >= 3 ? `⏱ 타임라인${est ? ' (추정 — 최종 영상 기준으로 시간을 확인하세요)' : ''}\n${chs.map(c => `${fmtClock(c.t)} ${c.title}`).join('\n')}` : '';
   const desc = [d.p1, d.p2, d.p3, d.p4].filter(Boolean).join('\n\n') + (chapterBlock ? '\n\n' + chapterBlock : '') + `\n\n자료 출처: ${d.source_note || ''}${srcLines.length ? '\n' + srcLines.join('\n') : ''}\n\n${hashtags.join(' ')}`;
+  log(`④ 설명·챕터 타임라인 조립 완료 — 검색 태그 ${tags.length}개(${tagLen(tags)}자) → 저장`);
   s4.pkg = { pattern: j.pattern || '', titles, warns, est, hashtags }; s4.desc = desc.trim(); s4.tags = tags.join(','); if (!s4.koTitle) { const rt = titles.find(t => t.recommended) || titles[0]; if (rt) s4.koTitle = rt.text; }
   lv.done(`✓ 완료 — 검색 태그 ${tags.length}개 · ${tagLen(tags)}자`); setDone('s4'); saveNow(); renderS4(); refreshBindings();
 }
@@ -1575,7 +1611,7 @@ function bindAction(sel, stage, liveId, fn) {
 }
 
 /* ---------- 단계 버튼 ---------- */
-runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage);
+runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix, ['fx', 'ch']); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage); runStage3Auto = withProg(null, runStage3Auto, ['ck', 'pl']);
 bindAction('#s1-run', 's1', '#s1-live', runStage1);
 $('#s1-next').onclick = () => { const p = P(); p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); renderS2(); goto('s2'); };
 $('#s2-pull').onclick = () => { const p = P(); if (!p.s1.final) return alert('①의 최종 대본이 아직 없습니다.'); p.s2.input = p.s1.final; refreshBindings(); };
@@ -1622,7 +1658,7 @@ document.addEventListener('click', async e => {
 /* ---------- 한큐 ---------- */
 $('#s1-all').onclick = async () => {
   const b = $('#s1-all'), st = $('#all-status'), p = P(); b.disabled = true; $('#s1-run').disabled = true;
-  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
+  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PROG.scope = null; PROG.log = []; PROG.logT0 = Date.now(); plog('▶ 한큐 시작', 'o'); PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
   try {
     say('▶ 한큐 ① 원본 분석·전체 수정…'); await runStage1();
     p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); say('▶ 한큐 ② 1차 검수…'); await runReview();

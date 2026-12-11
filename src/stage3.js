@@ -21,6 +21,7 @@ const dropPunct = s => s.replace(/(?<!\d)[.,]|[.,](?!\d)/g, '');
 const stripPunct = s => s.replace(/[.,?!…“”"'’‘]/g, '').replace(/\s+/g, '');
 async function runChunks() {
   const parsed = s3Parsed(); const s3 = P().s3;
+  log(`③ 자막 끊기 준비 — ${parsed.sentences.length}문장`);
   const lv = makeLive('#s3-live', '3-2 자막 끊기');
   const list = parsed.sentences.map(x => `S${x.i}: ${x.text}`).join('\n');
   const sys = `당신은 방송 자막 편집자입니다. 각 문장을 화면에 한 번에 한 조각씩 보여 줄 '의미 단위' 조각으로 나눕니다.
@@ -30,6 +31,7 @@ async function runChunks() {
 - 글자를 바꾸거나 빼거나 더하지 마세요. 오직 조각 사이에 ' | '를 넣어 나누기만 합니다.
 - 출력은 입력과 같은 줄 수로, 각 줄 형식은 정확히 "S번호: 조각1 | 조각2 | 조각3". 다른 설명은 쓰지 마세요.`;
   let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  log(`③ 자막 조각 답변 ${r.text.split('\n').filter(x => x.trim()).length}줄 받음 → 원문과 글자 대조 중`);
   const got = {}; r.text.split('\n').forEach(l => { const m = l.match(/^\s*S(\d+)\s*:\s*(.+)$/); if (m) got[+m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean); });
   let bad = 0; s3.chunks = {};
   for (const x of parsed.sentences) {
@@ -133,10 +135,12 @@ function normalizePlan(raw, parsed) {
   return { plan, warns };
 }
 async function runPlan() {
-  const parsed = s3Parsed(); const s3 = P().s3; const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
+  const parsed = s3Parsed(); const s3 = P().s3; log(`③ 장면 설계 준비 — ${parsed.sentences.length}문장 (시간이 가장 오래 걸리는 단계예요)`); const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
   let r; try { r = await claude({ stage: 's3', system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let raw; try { raw = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('설계 JSON을 해석하지 못했습니다. 다시 실행해 주세요. (' + e.message + ')'); }
+  log('③ 설계 JSON 해석 완료 → 장면 연속성·자산 참조·등장 단어(at) 검증 중');
   const { plan, warns } = normalizePlan(raw, parsed); plan.warns = warns; s3.plan = plan; s3.planJson = JSON.stringify(plan, null, 1);
+  log(`③ 검증 끝: 장면 ${plan.scenes.length}개 · 확인할 항목 ${warns.length}건 → 프롬프트 TXT 만드는 중`);
   lv.done(`✓ 장면 ${plan.scenes.length}개 설계${warns.length ? ` · 확인할 항목 ${warns.length}건` : ''}`); saveNow(); renderPlan(); buildPrompts();
 }
 function renderPlan() {

@@ -79,3 +79,6 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 .pbar{height:5px;background:#eee6d6;border-radius:3px;margin:6px 0 5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .4s}
 .pline{font-size:13.5px}.pline.wait{background:#fff3c4;border-radius:6px;padding:4px 8px}.pline.err{color:var(--er)}
 .prog-in{margin:-4px -6px 10px;padding:6px 8px;background:#fffaf0;border:1px solid var(--ln);border-radius:10px}
+
+.plog{margin-top:6px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#5f5547;max-height:150px;overflow:auto;border-top:1px dashed var(--ln);padding-top:5px}
+.plog span{color:#a89d89;margin-right:6px}.plog .e{color:var(--er)}.plog .o{color:#245a2c}
