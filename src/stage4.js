@@ -39,7 +39,7 @@ async function runPackage() {
   const cueTxt = cues.map(c => `${c.n}|${fmtClock(c.a)}|${String(c.text).replace(/\n/g, ' ').slice(0, 70)}`).join('\n');
   const user = `<SCRIPT>\n${s4.script.trim()}\n</SCRIPT>\n\n<SOURCES>\n${(s4.sources || '').trim()}\n</SOURCES>\n\n<SRT_CUES>\n${cueTxt}\n</SRT_CUES>\n\n<REFERENCE_TITLES>\n${(s4.refTitles || '').trim()}\n</REFERENCE_TITLES>\n\n<NOTES>\n${(s4.keywords || '').trim()}\n</NOTES>`;
   const lv = makeLive('#s4-live', '④ 제목·설명·태그 작성');
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's4', system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let j; try { j = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('결과 JSON을 해석하지 못했습니다. 다시 실행해 주세요.'); }
   /* --- 검증·보정 --- */
   const warns = []; let titles = (j.titles || []).slice(0, 3).map(t => ({ ...t, hasScientist: /과학자/.test(t.text) }));
@@ -48,7 +48,7 @@ async function runPackage() {
   if (!titles.some(t => t.recommended) && titles[0]) titles[0].recommended = true;
   let tags = fitTags(j.tags || [], st.tagLimit);
   if (tagLen(tags) < st.tagLimit - 40) { // 1회 보충
-    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
+    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ stage: 's4', system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
   }
   if (tags.length < st.tagMin) warns.push(`검색 태그 ${tags.length}개 — 최소 ${st.tagMin}개에 못 미칩니다(관련 있는 태그만 넣은 결과일 수 있습니다)`);
   let hashtags = (j.hashtags || []).map(h => '#' + String(h).replace(/^#+/, '').replace(/\s+/g, '')).filter((h, k, a) => h.length > 1 && a.indexOf(h) === k); if (hashtags.length > hn) hashtags = hashtags.slice(0, hn); if (hashtags.length < hn) warns.push(`해시태그 ${hashtags.length}개 (설정 ${hn}개)`);

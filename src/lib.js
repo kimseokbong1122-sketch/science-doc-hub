@@ -17,7 +17,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
   geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
-  anthropicKey: '', model: 'claude-opus-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', webSearch: true, maxSearches: 10, fallbacks: true,
+  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
   sfxCollage: 'photorealistic cut-out subject with a thin black outline, isolated on a solid flat single-color background, studio lighting, crisp edges, no text, no watermark. NOT paper texture, NOT paper craft.',
@@ -38,6 +38,7 @@ const LS_S = 'sdh.settings.v1', LS_P = 'sdh.projects.v1', LS_C = 'sdh.current.v1
 const S = { settings: { ...DEFAULT_SETTINGS }, projects: {}, cur: null, usage: { usd: 0, calls: 0 }, narr: null };
 function loadState() {
   try { Object.assign(S.settings, JSON.parse(localStorage.getItem(LS_S) || '{}')); } catch (e) { }
+  if (!(S.settings.defaultsV >= 2)) { if (S.settings.model === 'claude-opus-5-5') S.settings.model = 'claude-sonnet-5-5'; S.settings.defaultsV = 2; } if (!S.settings.stageCfg || typeof S.settings.stageCfg !== 'object') S.settings.stageCfg = {};
   try { S.projects = JSON.parse(localStorage.getItem(LS_P) || '{}'); } catch (e) { S.projects = {}; }
   S.cur = localStorage.getItem(LS_C);
   if (!S.cur || !S.projects[S.cur]) { const p = newProject('첫 영상'); S.projects[p.id] = p; S.cur = p.id; }
@@ -166,7 +167,7 @@ async function readStream(res, onText) {
 
 async function claude(o) {
   const st = S.settings; if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
-  const model = o.model || st.model; const useSearch = !!(o.search && st.webSearch);
+  const sc = (st.stageCfg && st.stageCfg[o.stage]) || {}; const model = o.model || sc.model || st.model; const useSearch = !!(o.search && st.webSearch);
   const canFb = st.fallbacks && /^claude-(fable|opus-5|sonnet-5-5)/.test(model);
   const variants = []; const add = (fb, stp) => { if (!variants.some(v => v.fb === fb && v.stp === stp)) variants.push({ fb, stp }); };
   const newT = useSearch ? 'web_search_20260318' : null, oldT = useSearch ? 'web_search_20250305' : null;
@@ -178,7 +179,7 @@ async function claude(o) {
     for (const v of variants) {
       try {
         for (let hop = 0; hop < 6; hop++) {
-          const body = { model, max_tokens: o.maxTokens || 64000, stream: true, system: o.system, messages, thinking: { type: 'adaptive' }, output_config: { effort: o.effort || st.effort } };
+          const body = { model, max_tokens: o.maxTokens || 64000, stream: true, system: o.system, messages, thinking: { type: 'adaptive' }, output_config: { effort: sc.effort || o.effort || st.effort } };
           if (v.stp) body.tools = [{ type: v.stp, name: 'web_search', max_uses: st.maxSearches || 8 }];
           const headers = { 'content-type': 'application/json', 'x-api-key': st.anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
           if (v.fb) { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }

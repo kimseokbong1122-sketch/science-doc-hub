@@ -249,9 +249,9 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
     </details>
       <div><label class="f">기본 모델 (1·2·3·4단계)</label>
         <select data-bind="set.model">
-          <option value="claude-opus-5-5">Claude Opus 5.5 (권장 · 품질)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (기본 · 빠르고 저렴)</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5 (품질↑ · 비용 2배)</option>
           <option value="claude-fable-5-2">Claude Fable 5.2 (최고 성능 · 고가)</option>
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (빠르고 저렴)</option>
           <option value="claude-haiku-5-5">Claude Haiku 5.5 (초저가 · 품질 낮음)</option>
         </select></div>
       <div><label class="f">번역 모델 (다국어 SRT)</label>
@@ -262,12 +262,13 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
         </select></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div class="fix"><label class="f">사고 깊이(effort)</label>
-        <select data-bind="set.effort"><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></div>
+      <div class="fix"><label class="f">노력 수준(effort · 기본값)</label>
+        <select data-bind="set.effort"><option value="low">낮음 (low)</option><option value="medium">중간 (medium)</option><option value="high">높음 (high)</option><option value="xhigh">매우 높음 (xhigh)</option><option value="max">최대 (max)</option></select></div>
       <div class="fix"><label class="chk"><input type="checkbox" data-bind="set.webSearch"> 웹 검색으로 팩트체크</label></div>
       <div class="fix"><label class="f">검색 최대 횟수</label><input type="number" data-bind="set.maxSearches" min="1" max="30" style="width:90px"></div>
       <div class="fix"><label class="chk"><input type="checkbox" data-bind="set.fallbacks"> 거부 시 자동 대체 모델(fallback)</label></div>
     </div>
+    <details style="margin-top:10px"><summary><b>단계별로 따로 설정하기 (선택)</b></summary><p class="hint">비워 두면(기본값 따름) 위의 기본 모델·노력 수준을 그대로 써요. 예: ①②만 Opus로, 나머지는 Sonnet으로.</p><table class="stat"><tr><th>단계</th><th>모델</th><th>노력 수준</th></tr><tr><td>① 저작권 수정</td><td><select data-bind="set.stageCfg.s1.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s1.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>② 최종 검수·수정</td><td><select data-bind="set.stageCfg.s2.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s2.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>② 챕터 나누기</td><td><select data-bind="set.stageCfg.ch.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.ch.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>③ 자막·장면 설계·숫자 읽기</td><td><select data-bind="set.stageCfg.s3.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s3.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>④ 제목·설명·태그</td><td><select data-bind="set.stageCfg.s4.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s4.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr></table></details>
     <p class="hint">브라우저에서 직접 호출하므로 키가 이 PC에 저장됩니다. 공용 PC에서는 쓰지 마세요. 비용은 Anthropic 계정에 청구됩니다(허브 상단의 비용은 토큰 기준 추정치이며 웹 검색 요금은 빠져 있습니다).</p>
   </div>
   <div class="card">
@@ -557,7 +558,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
   geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
-  anthropicKey: '', model: 'claude-opus-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', webSearch: true, maxSearches: 10, fallbacks: true,
+  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
   sfxCollage: 'photorealistic cut-out subject with a thin black outline, isolated on a solid flat single-color background, studio lighting, crisp edges, no text, no watermark. NOT paper texture, NOT paper craft.',
@@ -578,6 +579,7 @@ const LS_S = 'sdh.settings.v1', LS_P = 'sdh.projects.v1', LS_C = 'sdh.current.v1
 const S = { settings: { ...DEFAULT_SETTINGS }, projects: {}, cur: null, usage: { usd: 0, calls: 0 }, narr: null };
 function loadState() {
   try { Object.assign(S.settings, JSON.parse(localStorage.getItem(LS_S) || '{}')); } catch (e) { }
+  if (!(S.settings.defaultsV >= 2)) { if (S.settings.model === 'claude-opus-5-5') S.settings.model = 'claude-sonnet-5-5'; S.settings.defaultsV = 2; } if (!S.settings.stageCfg || typeof S.settings.stageCfg !== 'object') S.settings.stageCfg = {};
   try { S.projects = JSON.parse(localStorage.getItem(LS_P) || '{}'); } catch (e) { S.projects = {}; }
   S.cur = localStorage.getItem(LS_C);
   if (!S.cur || !S.projects[S.cur]) { const p = newProject('첫 영상'); S.projects[p.id] = p; S.cur = p.id; }
@@ -706,7 +708,7 @@ async function readStream(res, onText) {
 
 async function claude(o) {
   const st = S.settings; if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
-  const model = o.model || st.model; const useSearch = !!(o.search && st.webSearch);
+  const sc = (st.stageCfg && st.stageCfg[o.stage]) || {}; const model = o.model || sc.model || st.model; const useSearch = !!(o.search && st.webSearch);
   const canFb = st.fallbacks && /^claude-(fable|opus-5|sonnet-5-5)/.test(model);
   const variants = []; const add = (fb, stp) => { if (!variants.some(v => v.fb === fb && v.stp === stp)) variants.push({ fb, stp }); };
   const newT = useSearch ? 'web_search_20260318' : null, oldT = useSearch ? 'web_search_20250305' : null;
@@ -718,7 +720,7 @@ async function claude(o) {
     for (const v of variants) {
       try {
         for (let hop = 0; hop < 6; hop++) {
-          const body = { model, max_tokens: o.maxTokens || 64000, stream: true, system: o.system, messages, thinking: { type: 'adaptive' }, output_config: { effort: o.effort || st.effort } };
+          const body = { model, max_tokens: o.maxTokens || 64000, stream: true, system: o.system, messages, thinking: { type: 'adaptive' }, output_config: { effort: sc.effort || o.effort || st.effort } };
           if (v.stp) body.tools = [{ type: v.stp, name: 'web_search', max_uses: st.maxSearches || 8 }];
           const headers = { 'content-type': 'application/json', 'x-api-key': st.anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
           if (v.fb) { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
@@ -827,7 +829,7 @@ async function fitLength({ system, messages, replyText, script, target, label, l
     msgs = [...msgs, { role: 'assistant', content: cur }, { role: 'user', content: ask }];
     log(`${label}: 글자 수 ${n}자 → 목표 ${target}자로 보정 요청 (${k + 1}/${maxTry})`);
     const lv = live ? makeLive(live, `${label} 글자 수 보정 ${k + 1}/${maxTry} (현재 ${n.toLocaleString()}자 → 목표 ${target.toLocaleString()}자)`) : null;
-    const r = await claude({ system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
+    const r = await claude({ stage: /①/.test(label) ? 's1' : 's2', system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
     const sc = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!sc) break; cur = r.text;
     const len = countChars(sc); if (Math.abs(len - target) < Math.abs(best.len - target)) best = { script: sc, len };
   }
@@ -880,7 +882,7 @@ async function runStage1() {
   const user = `<ORIGINAL>\n${s.orig.trim()}\n</ORIGINAL>\n\n<DRAFT>\n${s.draft.trim()}\n</DRAFT>`;
   const messages = [{ role: 'user', content: user }];
   const lv = makeLive('#s1-live', '① 원본 분석 · 팩트체크 · 전체 수정');
-  let r; try { r = await claude({ system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's1', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let script = cleanScript(section(r.text, 'FINAL_SCRIPT'));
   if (!script) { s.analysis = r.text; renderS1(); throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 응답 원문은 분석 칸에 표시했습니다. 다시 실행해 주세요.'); }
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target, label: '①', live: '#s1-live' });
@@ -924,7 +926,7 @@ async function runReview() {
   const p = P(), s = p.s2; if (!s.input.trim()) throw new Error('검수할 대본이 비어 있습니다.');
   const lv = makeLive('#s2-live', '② 1차 검수 (팩트체크·흐름·TTS)');
   const sys = SKILLS.review + addRvw(false);
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n<\/SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's2', system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n<\/SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   s.review = r.text.trim(); s.seen = [...r.urls]; lv.done('✓ 1차 검수 완료 — 아래 결과를 확인하고 승인하세요.'); saveNow(); renderS2();
 }
 async function runReviewFix() {
@@ -933,7 +935,7 @@ async function runReviewFix() {
   const sys = SKILLS.review + addRvw(true);
   const messages = [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n<\/SCRIPT>` }, { role: 'assistant', content: s.review }, { role: 'user', content: askRvwB(n, lo, hi) }];
   const lv = makeLive('#s2-live', '② 승인 반영 — 전체 수정 대본 작성');
-  let r; try { r = await claude({ system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's2', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target: n, label: '②', live: '#s2-live' });
   s.final = best.script; s.changes = section(r.text, 'CHANGES'); s.sources = section(r.text, 'SOURCES'); s.seen = [...new Set([...(s.seen || []), ...r.urls])];
@@ -990,7 +992,7 @@ async function runChapters(fromFix) {
   const sys = CH_SYS.replace(/\{N\}/g, N); const user = paras.map((x, i) => `[P${i + 1}] (${lens[i]}자) ${x}`).join('\n\n');
   let ch = null, err = ''; const messages = [{ role: 'user', content: `<SCRIPT paragraphs="${paras.length}" total_chars="${total}">\n${user}\n<\/SCRIPT>\n오프닝 제외 ${N}개 챕터의 시작 문단 번호와 제목을 JSON으로 주세요.` }];
   for (let k = 0; k < 2 && !ch; k++) {
-    let r; try { r = await claude({ system: sys, messages, search: false, effort: 'medium', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+    let r; try { r = await claude({ stage: 'ch', system: sys, messages, search: false, effort: 'medium', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
     try {
       const j = parseJsonLoose(r.text); const a = (j.chapters || j).map(c => ({ start: Math.floor(+c.start), title: String(c.title || '').replace(/^\s*(?:#\s*\d+\s*[.)]\s*|\d+[.)]\s+)/, '').replace(/[.。]+$/, '').trim() }));
       if (a.length !== N) throw new Error(`챕터가 ${a.length}개입니다(필요: ${N}개)`);
@@ -1053,7 +1055,7 @@ async function runChunks() {
 - 마침표와 쉼표는 모두 지웁니다. 물음표는 남기고, 숫자의 천 단위 쉼표(1,044)와 소수점은 그대로 둡니다.
 - 글자를 바꾸거나 빼거나 더하지 마세요. 오직 조각 사이에 ' | '를 넣어 나누기만 합니다.
 - 출력은 입력과 같은 줄 수로, 각 줄 형식은 정확히 "S번호: 조각1 | 조각2 | 조각3". 다른 설명은 쓰지 마세요.`;
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const got = {}; r.text.split('\n').forEach(l => { const m = l.match(/^\s*S(\d+)\s*:\s*(.+)$/); if (m) got[+m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean); });
   let bad = 0; s3.chunks = {};
   for (const x of parsed.sentences) {
@@ -1158,7 +1160,7 @@ function normalizePlan(raw, parsed) {
 }
 async function runPlan() {
   const parsed = s3Parsed(); const s3 = P().s3; const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
-  let r; try { r = await claude({ system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let raw; try { raw = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('설계 JSON을 해석하지 못했습니다. 다시 실행해 주세요. (' + e.message + ')'); }
   const { plan, warns } = normalizePlan(raw, parsed); plan.warns = warns; s3.plan = plan; s3.planJson = JSON.stringify(plan, null, 1);
   lv.done(`✓ 장면 ${plan.scenes.length}개 설계${warns.length ? ` · 확인할 항목 ${warns.length}건` : ''}`); saveNow(); renderPlan(); buildPrompts();
@@ -1268,7 +1270,7 @@ async function suggestNums() {
   const s3 = P().s3; const parsed = s3.parsed || s3Parsed(); const rows = parsed.sentences.filter(s => /\d|[A-Za-z]{2,}/.test(s.text)); if (!rows.length) { alert('숫자·영문이 있는 문장이 없습니다.'); return; }
   const lv = makeLive('#s3-live', '숫자 읽기 제안');
   const sys = '한국어 TTS가 자연스럽게 읽도록, 문장 속 숫자·단위·영문 약어를 한글 발음 표기로 바꿉니다. 숫자 외의 글자와 문장 구조는 그대로 둡니다(예: "1,044명" → "천사십사 명", "3.5km" → "삼 점 오 킬로미터", "NASA" → "나사"). 연도는 "천구백팔십 년"처럼, 고유명사는 통용 발음으로. 출력은 JSON 객체 하나: {"문장번호":"바꾼 문장 전체"}. 바꿀 것이 없는 문장은 생략.';
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: rows.map(s => `S${s.i}: ${s.text}`).join('\n') }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: rows.map(s => `S${s.i}: ${s.text}`).join('\n') }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const j = parseJsonLoose(r.text); s3.ttsMap = s3.ttsMap || {}; Object.entries(j).forEach(([k, v]) => { const i = +String(k).replace(/\D/g, ''); if (i && typeof v === 'string' && v.trim() && v.trim() !== parsed.sentences[i - 1].text) s3.ttsMap[i] = v.trim(); });
   lv.done('✓ 제안 완료 — 표에서 확인·수정하세요'); saveNow(); renderNums();
 }
@@ -1359,7 +1361,7 @@ async function runPackage() {
   const cueTxt = cues.map(c => `${c.n}|${fmtClock(c.a)}|${String(c.text).replace(/\n/g, ' ').slice(0, 70)}`).join('\n');
   const user = `<SCRIPT>\n${s4.script.trim()}\n<\/SCRIPT>\n\n<SOURCES>\n${(s4.sources || '').trim()}\n</SOURCES>\n\n<SRT_CUES>\n${cueTxt}\n</SRT_CUES>\n\n<REFERENCE_TITLES>\n${(s4.refTitles || '').trim()}\n</REFERENCE_TITLES>\n\n<NOTES>\n${(s4.keywords || '').trim()}\n</NOTES>`;
   const lv = makeLive('#s4-live', '④ 제목·설명·태그 작성');
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's4', system: sys, messages: [{ role: 'user', content: user }], search: false, maxTokens: 24000, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let j; try { j = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('결과 JSON을 해석하지 못했습니다. 다시 실행해 주세요.'); }
   /* --- 검증·보정 --- */
   const warns = []; let titles = (j.titles || []).slice(0, 3).map(t => ({ ...t, hasScientist: /과학자/.test(t.text) }));
@@ -1368,7 +1370,7 @@ async function runPackage() {
   if (!titles.some(t => t.recommended) && titles[0]) titles[0].recommended = true;
   let tags = fitTags(j.tags || [], st.tagLimit);
   if (tagLen(tags) < st.tagLimit - 40) { // 1회 보충
-    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
+    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ stage: 's4', system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
   }
   if (tags.length < st.tagMin) warns.push(`검색 태그 ${tags.length}개 — 최소 ${st.tagMin}개에 못 미칩니다(관련 있는 태그만 넣은 결과일 수 있습니다)`);
   let hashtags = (j.hashtags || []).map(h => '#' + String(h).replace(/^#+/, '').replace(/\s+/g, '')).filter((h, k, a) => h.length > 1 && a.indexOf(h) === k); if (hashtags.length > hn) hashtags = hashtags.slice(0, hn); if (hashtags.length < hn) warns.push(`해시태그 ${hashtags.length}개 (설정 ${hn}개)`);

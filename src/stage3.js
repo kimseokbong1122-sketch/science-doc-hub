@@ -29,7 +29,7 @@ async function runChunks() {
 - 마침표와 쉼표는 모두 지웁니다. 물음표는 남기고, 숫자의 천 단위 쉼표(1,044)와 소수점은 그대로 둡니다.
 - 글자를 바꾸거나 빼거나 더하지 마세요. 오직 조각 사이에 ' | '를 넣어 나누기만 합니다.
 - 출력은 입력과 같은 줄 수로, 각 줄 형식은 정확히 "S번호: 조각1 | 조각2 | 조각3". 다른 설명은 쓰지 마세요.`;
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: list }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const got = {}; r.text.split('\n').forEach(l => { const m = l.match(/^\s*S(\d+)\s*:\s*(.+)$/); if (m) got[+m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean); });
   let bad = 0; s3.chunks = {};
   for (const x of parsed.sentences) {
@@ -134,7 +134,7 @@ function normalizePlan(raw, parsed) {
 }
 async function runPlan() {
   const parsed = s3Parsed(); const s3 = P().s3; const lv = makeLive('#s3-live', '3-3 장면 설계 (문장 ' + parsed.sentences.length + '개)');
-  let r; try { r = await claude({ system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: PLAN_SYS, messages: [{ role: 'user', content: `[대본]\n${numberedScript(parsed)}` }], search: false, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let raw; try { raw = parseJsonLoose(r.text); } catch (e) { lv.fail(e); throw new Error('설계 JSON을 해석하지 못했습니다. 다시 실행해 주세요. (' + e.message + ')'); }
   const { plan, warns } = normalizePlan(raw, parsed); plan.warns = warns; s3.plan = plan; s3.planJson = JSON.stringify(plan, null, 1);
   lv.done(`✓ 장면 ${plan.scenes.length}개 설계${warns.length ? ` · 확인할 항목 ${warns.length}건` : ''}`); saveNow(); renderPlan(); buildPrompts();
@@ -244,7 +244,7 @@ async function suggestNums() {
   const s3 = P().s3; const parsed = s3.parsed || s3Parsed(); const rows = parsed.sentences.filter(s => /\d|[A-Za-z]{2,}/.test(s.text)); if (!rows.length) { alert('숫자·영문이 있는 문장이 없습니다.'); return; }
   const lv = makeLive('#s3-live', '숫자 읽기 제안');
   const sys = '한국어 TTS가 자연스럽게 읽도록, 문장 속 숫자·단위·영문 약어를 한글 발음 표기로 바꿉니다. 숫자 외의 글자와 문장 구조는 그대로 둡니다(예: "1,044명" → "천사십사 명", "3.5km" → "삼 점 오 킬로미터", "NASA" → "나사"). 연도는 "천구백팔십 년"처럼, 고유명사는 통용 발음으로. 출력은 JSON 객체 하나: {"문장번호":"바꾼 문장 전체"}. 바꿀 것이 없는 문장은 생략.';
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: rows.map(s => `S${s.i}: ${s.text}`).join('\n') }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's3', system: sys, messages: [{ role: 'user', content: rows.map(s => `S${s.i}: ${s.text}`).join('\n') }], search: false, effort: 'low', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const j = parseJsonLoose(r.text); s3.ttsMap = s3.ttsMap || {}; Object.entries(j).forEach(([k, v]) => { const i = +String(k).replace(/\D/g, ''); if (i && typeof v === 'string' && v.trim() && v.trim() !== parsed.sentences[i - 1].text) s3.ttsMap[i] = v.trim(); });
   lv.done('✓ 제안 완료 — 표에서 확인·수정하세요'); saveNow(); renderNums();
 }

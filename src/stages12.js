@@ -41,7 +41,7 @@ async function fitLength({ system, messages, replyText, script, target, label, l
     msgs = [...msgs, { role: 'assistant', content: cur }, { role: 'user', content: ask }];
     log(`${label}: 글자 수 ${n}자 → 목표 ${target}자로 보정 요청 (${k + 1}/${maxTry})`);
     const lv = live ? makeLive(live, `${label} 글자 수 보정 ${k + 1}/${maxTry} (현재 ${n.toLocaleString()}자 → 목표 ${target.toLocaleString()}자)`) : null;
-    const r = await claude({ system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
+    const r = await claude({ stage: /①/.test(label) ? 's1' : 's2', system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
     const sc = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!sc) break; cur = r.text;
     const len = countChars(sc); if (Math.abs(len - target) < Math.abs(best.len - target)) best = { script: sc, len };
   }
@@ -94,7 +94,7 @@ async function runStage1() {
   const user = `<ORIGINAL>\n${s.orig.trim()}\n</ORIGINAL>\n\n<DRAFT>\n${s.draft.trim()}\n</DRAFT>`;
   const messages = [{ role: 'user', content: user }];
   const lv = makeLive('#s1-live', '① 원본 분석 · 팩트체크 · 전체 수정');
-  let r; try { r = await claude({ system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's1', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   let script = cleanScript(section(r.text, 'FINAL_SCRIPT'));
   if (!script) { s.analysis = r.text; renderS1(); throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 응답 원문은 분석 칸에 표시했습니다. 다시 실행해 주세요.'); }
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target, label: '①', live: '#s1-live' });
@@ -138,7 +138,7 @@ async function runReview() {
   const p = P(), s = p.s2; if (!s.input.trim()) throw new Error('검수할 대본이 비어 있습니다.');
   const lv = makeLive('#s2-live', '② 1차 검수 (팩트체크·흐름·TTS)');
   const sys = SKILLS.review + addRvw(false);
-  let r; try { r = await claude({ system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n</SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's2', system: sys, messages: [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n</SCRIPT>` }], search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   s.review = r.text.trim(); s.seen = [...r.urls]; lv.done('✓ 1차 검수 완료 — 아래 결과를 확인하고 승인하세요.'); saveNow(); renderS2();
 }
 async function runReviewFix() {
@@ -147,7 +147,7 @@ async function runReviewFix() {
   const sys = SKILLS.review + addRvw(true);
   const messages = [{ role: 'user', content: `<SCRIPT>\n${s.input.trim()}\n</SCRIPT>` }, { role: 'assistant', content: s.review }, { role: 'user', content: askRvwB(n, lo, hi) }];
   const lv = makeLive('#s2-live', '② 승인 반영 — 전체 수정 대본 작성');
-  let r; try { r = await claude({ system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+  let r; try { r = await claude({ stage: 's2', system: sys, messages, search: true, onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
   const script = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!script) throw new Error('모델 응답에서 최종 대본 구분자를 찾지 못했습니다. 다시 실행해 주세요.');
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target: n, label: '②', live: '#s2-live' });
   s.final = best.script; s.changes = section(r.text, 'CHANGES'); s.sources = section(r.text, 'SOURCES'); s.seen = [...new Set([...(s.seen || []), ...r.urls])];
@@ -204,7 +204,7 @@ async function runChapters(fromFix) {
   const sys = CH_SYS.replace(/\{N\}/g, N); const user = paras.map((x, i) => `[P${i + 1}] (${lens[i]}자) ${x}`).join('\n\n');
   let ch = null, err = ''; const messages = [{ role: 'user', content: `<SCRIPT paragraphs="${paras.length}" total_chars="${total}">\n${user}\n</SCRIPT>\n오프닝 제외 ${N}개 챕터의 시작 문단 번호와 제목을 JSON으로 주세요.` }];
   for (let k = 0; k < 2 && !ch; k++) {
-    let r; try { r = await claude({ system: sys, messages, search: false, effort: 'medium', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+    let r; try { r = await claude({ stage: 'ch', system: sys, messages, search: false, effort: 'medium', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
     try {
       const j = parseJsonLoose(r.text); const a = (j.chapters || j).map(c => ({ start: Math.floor(+c.start), title: String(c.title || '').replace(/^\s*(?:#\s*\d+\s*[.)]\s*|\d+[.)]\s+)/, '').replace(/[.。]+$/, '').trim() }));
       if (a.length !== N) throw new Error(`챕터가 ${a.length}개입니다(필요: ${N}개)`);

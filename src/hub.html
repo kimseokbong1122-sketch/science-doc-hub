@@ -184,9 +184,9 @@
     </details>
       <div><label class="f">기본 모델 (1·2·3·4단계)</label>
         <select data-bind="set.model">
-          <option value="claude-opus-5-5">Claude Opus 5.5 (권장 · 품질)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (기본 · 빠르고 저렴)</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5 (품질↑ · 비용 2배)</option>
           <option value="claude-fable-5-2">Claude Fable 5.2 (최고 성능 · 고가)</option>
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (빠르고 저렴)</option>
           <option value="claude-haiku-5-5">Claude Haiku 5.5 (초저가 · 품질 낮음)</option>
         </select></div>
       <div><label class="f">번역 모델 (다국어 SRT)</label>
@@ -197,12 +197,13 @@
         </select></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <div class="fix"><label class="f">사고 깊이(effort)</label>
-        <select data-bind="set.effort"><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></div>
+      <div class="fix"><label class="f">노력 수준(effort · 기본값)</label>
+        <select data-bind="set.effort"><option value="low">낮음 (low)</option><option value="medium">중간 (medium)</option><option value="high">높음 (high)</option><option value="xhigh">매우 높음 (xhigh)</option><option value="max">최대 (max)</option></select></div>
       <div class="fix"><label class="chk"><input type="checkbox" data-bind="set.webSearch"> 웹 검색으로 팩트체크</label></div>
       <div class="fix"><label class="f">검색 최대 횟수</label><input type="number" data-bind="set.maxSearches" min="1" max="30" style="width:90px"></div>
       <div class="fix"><label class="chk"><input type="checkbox" data-bind="set.fallbacks"> 거부 시 자동 대체 모델(fallback)</label></div>
     </div>
+    <details style="margin-top:10px"><summary><b>단계별로 따로 설정하기 (선택)</b></summary><p class="hint">비워 두면(기본값 따름) 위의 기본 모델·노력 수준을 그대로 써요. 예: ①②만 Opus로, 나머지는 Sonnet으로.</p><table class="stat"><tr><th>단계</th><th>모델</th><th>노력 수준</th></tr><tr><td>① 저작권 수정</td><td><select data-bind="set.stageCfg.s1.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s1.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>② 최종 검수·수정</td><td><select data-bind="set.stageCfg.s2.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s2.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>② 챕터 나누기</td><td><select data-bind="set.stageCfg.ch.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.ch.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>③ 자막·장면 설계·숫자 읽기</td><td><select data-bind="set.stageCfg.s3.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s3.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr><tr><td>④ 제목·설명·태그</td><td><select data-bind="set.stageCfg.s4.model"><option value="">기본값 따름</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-fable-5-2">Fable 5.2</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></td><td><select data-bind="set.stageCfg.s4.effort"><option value="">기본값 따름</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="xhigh">매우 높음</option><option value="max">최대</option></select></td></tr></table></details>
     <p class="hint">브라우저에서 직접 호출하므로 키가 이 PC에 저장됩니다. 공용 PC에서는 쓰지 마세요. 비용은 Anthropic 계정에 청구됩니다(허브 상단의 비용은 토큰 기준 추정치이며 웹 검색 요금은 빠져 있습니다).</p>
   </div>
   <div class="card">

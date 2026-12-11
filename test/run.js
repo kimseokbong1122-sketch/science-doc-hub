@@ -153,6 +153,21 @@ const initScript = ({ toneB64 }) => {
   A(lst.includes('TS_SAME True') && lst.includes('subtitles_ru.srt') && lst.includes('None'), '다국어 zip 유효 · 타임스탬프 동일');
   A(lst.includes('Короткий заголовок'), '100자 초과 제목 자동 단축');
 
+  // 모델·노력 수준 설정
+  const ms = await page.evaluate(async () => {
+    const h = window.__hub, st = h.S.settings, last = () => window.__reqs[window.__reqs.length - 1], out = {};
+    out.def = { model: st.model, effort: st.effort }; out.firstReq = window.__reqs.filter(r => r.kind === 'claude').slice(0, 3).map(r => r.model + '/' + r.effort);
+    const call = async stage => { try { await h.claude({ stage, system: 'x', messages: [{ role: 'user', content: 'hi' }], search: false }); } catch (e) { } return last(); };
+    let r = await call('s4'); out.noOverride = r.model + '/' + r.effort;
+    st.stageCfg = { s4: { model: 'claude-opus-5-5', effort: 'max' }, s3: { effort: 'low' } };
+    r = await call('s4'); out.s4 = r.model + '/' + r.effort; r = await call('s3'); out.s3 = r.model + '/' + r.effort; r = await call('s1'); out.s1 = r.model + '/' + r.effort;
+    st.stageCfg = {}; return out;
+  });
+  console.log('model cfg', JSON.stringify(ms));
+  A(ms.def.model === 'claude-sonnet-5-5' && ms.def.effort === 'high', '기본값 Sonnet 5.5 · 노력 높음(high)');
+  A(ms.firstReq.every(x => x.startsWith('claude-sonnet-5-5/')), '실제 요청도 Sonnet 5.5로 전송');
+  A(ms.noOverride === 'claude-sonnet-5-5/high' && ms.s4 === 'claude-opus-5-5/max' && ms.s3 === 'claude-sonnet-5-5/low' && ms.s1 === 'claude-sonnet-5-5/high', '단계별 모델·노력 수준 설정이 적용됨');
+
   // ② 챕터 나누기 (분량 그대로 · 오프닝 제외 5개)
   const ch = await page.evaluate(async () => {
     const h = window.__hub, p = h.P(), keep = p.s2.final; const paras = []; for (let i = 1; i <= 12; i++) paras.push(`이것은 ${i}번째 문단입니다. ` + '북극곰은 얼음 위에서 사냥합니다. '.repeat(3 + (i % 4)).trim());
