@@ -19,9 +19,10 @@
 <div id="prog"></div>
 <div class="layout">
 <nav id="nav">
+  <button data-go="run" class="on"><span class="t">🚀 한큐 (여기서 시작)</span></button>
   <button data-go="guide"><span class="t">📖 사용법</span></button>
   <hr>
-  <button data-go="s1" class="on"><i class="dot" data-d="s1"></i><span class="t">① 저작권 수정</span></button>
+  <button data-go="s1"><i class="dot" data-d="s1"></i><span class="t">① 저작권 수정</span></button>
   <button data-go="s2"><i class="dot" data-d="s2"></i><span class="t">② 최종 검수</span></button>
   <button data-go="s3"><i class="dot" data-d="s3"></i><span class="t">③ 영상 제작(HTML)</span></button>
   <button data-go="s4"><i class="dot" data-d="s4"></i><span class="t">④ 제목·설명·태그</span></button>
@@ -32,6 +33,55 @@
 <main>
 
 <!-- ================= 설정 ================= -->
+<!-- ================= 한큐 시작 ================= -->
+<section class="panel on" id="p-run">
+  <h2>🚀 한큐 — 3가지만 넣고 버튼 하나</h2>
+  <p class="sub">유튜브 링크 · 원본 스크립트 · 제미나이로 고친 1차 대본. 이 셋만 넣으면 ① 저작권 수정 → ② 검수·수정·챕터 → ③ 영상 설계·프롬프트 → ④ 제목·설명·태그까지 이어서 진행해요.</p>
+  <div class="card">
+    <h3 style="margin-top:0">1️⃣ 유튜브 링크</h3>
+    <input type="text" data-bind="p.s1.ytUrl" placeholder="https://www.youtube.com/watch?v=...">
+    <details style="margin-top:6px"><summary class="hint">제미나이에 시킬 프롬프트가 필요하면 (링크 → 복사)</summary>
+      <textarea id="run-gemout" readonly style="min-height:100px;margin-top:6px"></textarea>
+      <div class="btns"><button class="b" id="run-gemcopy">프롬프트 복사</button><span class="hint" id="run-gemmsg"></span></div>
+    </details>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">2️⃣ 원본 유튜브 스크립트</h3>
+    <textarea class="tall" data-bind="p.s1.orig" placeholder="그 영상의 스크립트를 붙여넣으세요 (타임스탬프 있어도 돼요)"></textarea><div class="hint" id="run-ocnt"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">3️⃣ 제미나이로 고친 1차 대본</h3>
+    <textarea class="tall" data-bind="p.s1.draft" placeholder="제미나이에게 저작권 안 걸리게 고치라고 시켜서 받은 대본을 붙여넣으세요"></textarea><div class="hint" id="run-dcnt"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">영상 분량</h3>
+    <div class="btns" style="align-items:center">
+      <button class="b" data-mins="20">20분</button><button class="b" data-mins="30">30분</button><button class="b" data-mins="40">40분</button>
+      <input type="number" data-bind="p.s1.minutes" placeholder="직접 입력" style="width:110px" min="1" max="120"><span class="hint">분 · 분량은 늘 먼저 정해요</span>
+    </div>
+    <div class="btns" style="margin-top:12px">
+      <button class="b pri" id="run-go" style="font-size:1.1em;padding:12px 22px">🚀 한큐 시작</button>
+      <label class="chk"><input type="checkbox" data-bind="p.all.autoApprove"> ② 검수 자동 승인</label>
+      <label class="chk"><input type="checkbox" data-bind="p.all.doS3"> ③ 설계·프롬프트까지</label>
+      <label class="chk"><input type="checkbox" data-bind="p.all.doS4"> ④ 제목·설명·태그까지</label>
+    </div>
+    <div class="hint" id="run-mode" style="margin-top:6px"></div>
+    <div class="live" id="run-status"></div>
+  </div>
+  <div class="card" id="run-out">
+    <h3 style="margin-top:0">📦 결과 내려받기</h3>
+    <div id="run-outlist" class="hint"></div>
+    <div class="btns">
+      <button class="b" data-dl="s2txt">최종 대본 TXT</button>
+      <button class="b" data-dl="promptszip">프롬프트 3종 ZIP</button>
+      <button class="b" data-dl="s4txt">제목·설명·태그 TXT</button>
+      <button class="b pri" id="run-zip">전체 ZIP</button>
+      <button class="b" data-go-btn="s3">③ 내레이션·플레이어로 →</button>
+    </div>
+    <p class="hint">내레이션(ElevenLabs)은 크레딧이 들어서 자동으로 만들지 않아요. ③ 탭에서 확인하고 눌러 주세요.</p>
+  </div>
+</section>
+
 <!-- ================= 사용법 ================= -->
 <section class="panel" id="p-guide">
 <h2>📖 사용법 — 처음이어도 괜찮아요</h2>
@@ -42,6 +92,7 @@
 <div class="card">
 <h3 style="margin-top:0">🚀 5분 만에 첫 영상 시작하기</h3>
 <ol class="steps">
+<li>맨 위 <b>🚀 한큐</b> 탭에서 시작해요. <b>유튜브 링크 · 원본 스크립트 · 제미나이로 고친 1차 대본</b> 3가지만 넣고 분량을 고른 뒤 <b>「🚀 한큐 시작」</b> 한 번이면 ①→④가 이어져요. 끝나면 같은 탭 아래에서 결과를 내려받아요.</li>
 <li><b>키 없이 바로 시작해도 돼요!</b> 기본값이 <b>수동 모드</b>(API 없이 · 크레딧 0원)라서 설정을 건드릴 필요가 없어요. 대신 Claude가 필요한 단계마다 창이 떠요 → <b>프롬프트 복사</b> → claude.ai 새 대화에 붙여넣기 → 답변을 복사해 창에 붙여넣고 <b>적용</b>. 사용량은 claude.ai 구독에서 나가요. (자동 호출을 원하면 설정에서 수동 모드를 끄고 API 키를 넣어요. 아래 "키는 어디서 받나요?" 참고)</li>
 <li><b>① 저작권 수정</b> 탭 맨 위 <b>"제미나이에 붙여넣을 프롬프트 만들기"</b>에 유튜브 링크를 넣고 <code>프롬프트 복사</code>를 눌러 제미나이에 붙여넣어요. 제미나이가 준 대본(txt)이 <b>원본 스크립트</b>가 돼요. 그다음 아래 왼쪽 칸에 <b>원본 유튜브 스크립트</b>(시간이 섞여 있어도 괜찮아요), 오른쪽 칸에 <b>내 1차 대본</b>을 붙여넣어요.</li>
 <li><b>영상 분량(분)</b>을 적어요 (예: 20). 이걸 안 적으면 실행이 안 돼요. 분량은 늘 먼저 정하는 규칙이에요. 😊</li>
@@ -258,7 +309,7 @@
 </section>
 
 <!-- ================= ① ================= -->
-<section class="panel on" id="p-s1">
+<section class="panel" id="p-s1">
   <h2>① 저작권 안 걸리게 대본 수정</h2>
   <p class="sub">원본 유튜브 스크립트 + 내 1차 대본 → 사실 검증 · 독립성 재구성 · 글자 수 맞춘 전체 수정 대본 <span class="hint">(스킬 science-doc-script-revision)</span></p>
   <div class="card" id="s1-gem">

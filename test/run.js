@@ -109,8 +109,8 @@ const initScript = ({ toneB64 }) => {
   A((await page.textContent('#s1-live')).includes('영상 분량'), '분량 미선택이면 실행 거부');
 
   // 한큐
-  await page.fill('input[data-bind="p.s1.minutes"]', '1'); await page.evaluate(() => { const p = window.__hub.P(); p.s1.cpm = 350; p.all = { autoApprove: true, doS3: true, doS4: true }; p.s2.chN = 0; window.__hub.renderAll(); });
-  await page.click('#s1-all'); await page.waitForFunction(() => /한큐 완료|한큐 중단/.test(document.querySelector('#all-status').textContent), null, { timeout: 60000 });
+  await page.fill('#p-s1 input[data-bind="p.s1.minutes"]', '1'); await page.evaluate(() => { const p = window.__hub.P(); p.s1.cpm = 350; p.all = { autoApprove: true, doS3: true, doS4: true }; p.s2.chN = 0; window.__hub.renderAll(); });
+  await page.click('#nav [data-go="run"]'); await page.click('#run-go'); await page.waitForFunction(() => /한큐 완료|한큐 중단/.test(document.querySelector('#all-status').textContent), null, { timeout: 60000 });
   console.log('status:', await page.textContent('#all-status'));
   const st = await page.evaluate(() => { const p = window.__hub.P(); return { s1: p.s1.stats, s1len: window.__hub.countChars(p.s1.final), s2: p.s2.stats, s2len: window.__hub.countChars(p.s2.final), seen: p.s1.seen, plan: !!p.s3.plan, sc: p.s3.plan && p.s3.plan.scenes.length, warns: p.s3.plan && p.s3.plan.warns, prompts: p.s3.prompts, tags: p.s4.tags, tl: window.__hub.tagLen(p.s4.tags.split(',')), desc: p.s4.desc, pkg: p.s4.pkg, chunks: p.s3.chunks, srt: p.s4.srt }; });
   A(/한큐 완료/.test(await page.textContent('#all-status')), '한큐 ①→④ 완료');

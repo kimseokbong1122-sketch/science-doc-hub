@@ -9,15 +9,17 @@ function refreshBindings() {
 }
 function ytClean(s) { s = (s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/); return m ? 'https://www.youtube.com/watch?v=' + m[1] : s; }
 function updateGem() {
-  const out = $('#s1-gemout'); if (!out) return; const p = P(); const url = ytClean(p.s1.ytUrl); const mins = +p.s1.minutes > 0 ? +p.s1.minutes : 20;
+  const out = $('#s1-gemout'); if (!out) return; const out2 = $('#run-gemout'); const p = P(); const url = ytClean(p.s1.ytUrl); const mins = +p.s1.minutes > 0 ? +p.s1.minutes : 20;
   const ok = /^https?:\/\/\S+$/.test(url); const msg = $('#s1-gemmsg');
   out.value = (S.settings.geminiTpl || DEFAULT_SETTINGS.geminiTpl).replace(/\{URL\}/g, url || '(유튜브 링크를 넣어주세요)').replace(/\{분\}/g, mins);
+  if (out2) out2.value = out.value;
   if (msg) msg.textContent = !url ? '' : ok ? '' : '링크 형식이 아닌 것 같아요';
 }
 function updateCounts() {
   updateGem();
   const p = P(); const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
   set('#s1-ocnt', `${(p.s1.orig || '').length.toLocaleString()}자`); set('#s1-dcnt', `${countChars(p.s1.draft).toLocaleString()}자 (공백 포함 · 줄바꿈 제외)`);
+  set('#run-ocnt', `${(p.s1.orig || '').length.toLocaleString()}자`); set('#run-dcnt', `${countChars(p.s1.draft).toLocaleString()}자 (공백 포함 · 줄바꿈 제외)`);
   set('#s1-fcnt', `최종 대본 ${countChars(p.s1.final).toLocaleString()}자`); set('#s2-icnt', `${countChars(p.s2.input).toLocaleString()}자`); set('#s2-fcnt', `최종 대본 ${countChars(p.s2.final).toLocaleString()}자`);
   const list = (p.s4.tags || '').split(',').filter(Boolean); const tc = $('#s4-tagcnt'); if (tc && p.s4.pkg) tc.innerHTML = `<span class="tag ${tagLen(list) <= S.settings.tagLimit ? 'ok' : 'er'}">${list.length}개 · ${tagLen(list)}/${S.settings.tagLimit}자</span>`;
 }
@@ -33,7 +35,7 @@ function onBindEvent(e) {
 document.addEventListener('input', onBindEvent); document.addEventListener('change', onBindEvent);
 
 /* ---------- 네비 · 점 ---------- */
-function goto(id) { $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === id)); $$('section.panel').forEach(s => s.classList.toggle('on', s.id === 'p-' + id)); $('main').scrollTop = 0; }
+function goto(id) { $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === id)); $$('section.panel').forEach(s => s.classList.toggle('on', s.id === 'p-' + id)); $('main').scrollTop = 0; refreshBindings(); }
 $$('#nav button').forEach(b => b.onclick = () => goto(b.dataset.go));
 function setDot(stage, st) { const d = $(`.dot[data-d="${stage}"]`); if (!d) return; d.classList.toggle('run', st === 'run'); if (st === 'run') d.classList.remove('done'); }
 function setDone(stage) { P().done[stage] = true; updateDots(); }
@@ -89,9 +91,11 @@ document.addEventListener('click', async e => {
 });
 
 /* ---------- 한큐 ---------- */
-$('#s1-all').onclick = async () => {
-  const b = $('#s1-all'), st = $('#all-status'), p = P(); b.disabled = true; $('#s1-run').disabled = true;
-  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PROG.scope = null; PROG.log = []; PROG.logT0 = Date.now(); plog('▶ 한큐 시작', 'o'); PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
+async function runAll() {
+  const bs = [$('#s1-all'), $('#run-go'), $('#s1-run')], p = P();
+  if (!(p.s1.orig || '').trim() || !(p.s1.draft || '').trim()) { const m = '원본 스크립트와 1차 대본을 둘 다 붙여넣어 주세요.'; const e = $('#run-status'); if (e) e.textContent = '⚠ ' + m; alert(m); return; }
+  bs.forEach(b => b && (b.disabled = true));
+  const say = m => { $('#all-status').textContent = m; const e = $('#run-status'); if (e) e.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PROG.scope = null; PROG.log = []; PROG.logT0 = Date.now(); plog('▶ 한큐 시작', 'o'); PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
   try {
     say('▶ 한큐 ① 원본 분석·전체 수정…'); await runStage1();
     p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); say('▶ 한큐 ② 1차 검수…'); await runReview();
@@ -101,8 +105,19 @@ $('#s1-all').onclick = async () => {
     if (p.all.doS4) { say('▶ 한큐 ④ 제목·설명·태그…'); pullS4(); srtFrom3(); await runPackage(); }
     PROG.allMsg = '✅ 한큐 완료 (' + mmss(Date.now() - PROG.all0) + ') — 다음: ③ 탭에서 내레이션을 만들고 플레이어를 내려받아요'; say('✅ 한큐 완료 — ③에서 내레이션(ElevenLabs)을 만든 뒤 플레이어 HTML을 내려받고, ④에서 SRT를 다시 만들어 주세요.');
   } catch (e) { PROG.allMsg = '❌ 한큐 중단: ' + e.message; say('❌ 한큐 중단: ' + e.message); log('❌ ' + e.message, 'e'); }
-  finally { PROG.allOn = false; Object.keys(PROG.ov).forEach(k => { if (PROG.ov[k] === 'pend') delete PROG.ov[k]; }); progRender(); b.disabled = false; $('#s1-run').disabled = false; updateDots(); renderAll(); }
-};
+  finally { PROG.allOn = false; Object.keys(PROG.ov).forEach(k => { if (PROG.ov[k] === 'pend') delete PROG.ov[k]; }); progRender(); bs.forEach(b => b && (b.disabled = false)); updateDots(); renderAll(); }
+}
+$('#s1-all').onclick = runAll; $('#run-go').onclick = runAll;
+$('#run-zip').onclick = () => $('#pj-zip').onclick();
+$$('[data-mins]').forEach(b => b.onclick = () => { P().s1.minutes = b.dataset.mins; saveSoon(); refreshBindings(); });
+$$('[data-go-btn]').forEach(b => b.onclick = () => goto(b.dataset.goBtn));
+$('#run-gemcopy').onclick = async () => { updateGem(); if (!P().s1.ytUrl) { $('#run-gemmsg').textContent = '먼저 위에 유튜브 링크를 넣어주세요'; return; } await copyText($('#run-gemout').value); $('#run-gemmsg').textContent = '✓ 복사했어요'; };
+function renderRun() {
+  const p = P(), box = $('#run-outlist'); if (!box) return; const fin = p.s2.final || p.s1.final;
+  const row = (ok, t) => `${ok ? '✅' : '▫️'} ${t}`;
+  box.innerHTML = [row(!!fin, `최종 대본 ${fin ? countChars(fin).toLocaleString() + '자' : '(아직)'}`), row(!!p.s3.prompts, '프롬프트(콜라주·이미지·영상)'), row(!!p.s4.pkg, '제목·설명·태그')].join('<br>');
+  const m = $('#run-mode'); if (m) m.textContent = S.settings.manual ? '지금은 수동 모드예요(크레딧 0원). Claude 창이 뜨면 새 대화에 복붙 → 답변 붙여넣기 → 적용 하면 다음 단계가 이어져요.' : 'API 모드예요. 복붙 없이 끝까지 자동으로 돌지만 API 크레딧이 들어요.';
+}
 
 /* ---------- 프로젝트 ---------- */
 function renderProjSel() { const s = $('#projSel'); s.innerHTML = Object.values(S.projects).sort((a, b) => b.created - a.created).map(p => `<option value="${p.id}" ${p.id === S.cur ? 'selected' : ''}>${esc(p.name)}</option>`).join(''); }
@@ -122,12 +137,12 @@ $('#pj-zip').onclick = () => {
 };
 $('#btnLog').onclick = () => $('#logbox').classList.toggle('on');
 
-function renderAll() { progRender(); renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
+function renderAll() { renderRun(); progRender(); renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
 
 /* ---------- 시작 ---------- */
 (async function init() {
   loadState(); const p = P(); if (!p.s1.cpm) p.s1.cpm = S.settings.cpm;
   if (!S.settings.manual && !S.settings.anthropicKey) { goto('settings'); }
-  renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. 설정 탭에서 API 키를 확인하세요.', 'o');
+  renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. ' + (S.settings.manual ? '위 입력칸을 채우고 「한큐 시작」을 눌러 주세요.' : '설정 탭에서 API 키를 확인하세요.'), 'o');
   window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, runChapters, undoChapters, paragraphsOf, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
 })();
