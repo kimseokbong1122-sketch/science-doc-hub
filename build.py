@@ -17,7 +17,8 @@ skills = {'revision': body(SK[0]), 'review': body(SV[0])}
 player = rd('player.html')
 lib = rd('lib.js').replace('__SKILLS_JSON__', js(skills)).replace('__PLAYER_JSON__', js(player))
 code = '\n'.join([lib, rd('stages12.js'), rd('stage3.js'), rd('stage4.js'), rd('ui.js')])
-html = rd('hub.html').replace('/*__CSS__*/', rd('hub.css')).replace('/*__JS__*/', re.sub(r'</(script)', r'<\\/\1', code, flags=re.I))
+import datetime
+html = rd('hub.html').replace('__BUILD__', datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%m/%d %H:%M')).replace('/*__CSS__*/', rd('hub.css')).replace('/*__JS__*/', re.sub(r'</(script)', r'<\\/\1', code, flags=re.I))
 out = os.path.join(ROOT, 'index.html')
 open(out, 'w', encoding='utf-8').write(html)
 print('OK', out, f'{len(html)/1024:.0f} KB')
