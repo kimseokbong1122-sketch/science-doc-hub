@@ -17,7 +17,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
   geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
-  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, webSearch: true, maxSearches: 10, fallbacks: true,
+  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, manual: true, webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
   sfxCollage: 'photorealistic cut-out subject with a thin black outline, isolated on a solid flat single-color background, studio lighting, crisp edges, no text, no watermark. NOT paper texture, NOT paper craft.',
@@ -165,8 +165,43 @@ async function readStream(res, onText) {
   return { blocks: blocks.filter(Boolean), stop, details, usage, urls, text: blocks.filter(b => b && b.type === 'text').map(b => b.text).join('') };
 }
 
+
+/* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
+const MAN_LABEL = { s1: '① 저작권 수정 · 대본 작성', s2: '② 최종 검수·수정', ch: '② 챕터 나누기', s3: '③ 영상 설계', s4: '④ 제목·설명·태그' };
+let MAN_N = 0;
+const msgText = c => typeof c === 'string' ? c : (c || []).map(b => (b && b.text) || '').join('');
+function buildManualPrompt(o) {
+  const ms = o.messages, multi = ms.length > 1;
+  const conv = multi ? ms.map(m => (m.role === 'user' ? '[사용자]\n' : '[Claude의 이전 답변]\n') + msgText(m.content)).join('\n\n') : msgText(ms[0].content);
+  return `아래 [지시문]을 따라 작업하세요.${o.search ? ' 웹 검색을 켜고 사실·수치·출처를 검색으로 확인하세요.' : ''}\n답은 지시문이 정한 출력 형식(<<<구분자>>>, JSON 등)을 정확히 지키고, 그 밖의 인사말·설명은 붙이지 마세요.${multi ? '\n[대화]의 마지막 [사용자] 메시지에 답하세요.' : ''}\n\n[지시문]\n${o.system}\n\n[${multi ? '대화' : '요청 내용'}]\n${conv}`;
+}
+function manualClaude(o) {
+  return new Promise((resolve, reject) => {
+    MAN_N++; const prompt = buildManualPrompt(o); const title = o.title || MAN_LABEL[o.stage] || (o.model ? '번역' : 'Claude 요청');
+    const ov = document.createElement('div'); ov.id = 'man-modal'; ov.innerHTML = `<div class="man-box">
+      <h3 style="margin:0 0 6px">✋ 수동 모드 · ${esc(title)} <span class="hint">(${MAN_N}번째 요청)</span></h3>
+      <ol class="steps" style="margin:6px 0">
+        <li><b>프롬프트 복사</b>를 눌러요.</li>
+        <li><b>claude.ai</b>에서 <b>새 대화</b>를 열어 붙여넣고 보내요${o.search ? ' (웹 검색 켜기 권장)' : ''}.</li>
+        <li>답변이 끝나면 답변 아래 <b>복사 버튼</b>으로 <b>전체</b>를 복사해, 아래 칸에 붙여넣고 <b>적용</b>을 눌러요.</li>
+      </ol>
+      <div class="btns"><button class="b pri" id="man-copy">프롬프트 복사</button><span class="hint" id="man-info">${prompt.length.toLocaleString()}자</span></div>
+      <details><summary class="hint">프롬프트 미리보기</summary><textarea readonly id="man-prompt" style="min-height:140px"></textarea></details>
+      <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
+      <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
+      <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
+    document.body.appendChild(ov); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
+    const close = () => ov.remove();
+    q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
+    ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
+    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`수동 모드 응답 적용 (${MAN_LABEL[o.stage] || title}) · ${text.length.toLocaleString()}자`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
+    const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
+    q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
+    q('#man-copy').focus();
+  });
+}
 async function claude(o) {
-  const st = S.settings; if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
+  const st = S.settings; if (st.manual) return manualClaude(o); if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
   const sc = (st.stageCfg && st.stageCfg[o.stage]) || {}; const model = o.model || sc.model || st.model; const useSearch = !!(o.search && st.webSearch);
   const canFb = st.fallbacks && /^claude-(fable|opus-5|sonnet-5-5)/.test(model);
   const variants = []; const add = (fb, stp) => { if (!variants.some(v => v.fb === fb && v.stp === stp)) variants.push({ fb, stp }); };

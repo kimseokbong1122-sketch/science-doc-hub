@@ -69,6 +69,10 @@ details.card>summary{cursor:pointer;font-size:15px;padding:2px 0;list-style:reve
 details.card[open]>summary{margin-bottom:8px}
 ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 #p-guide ul{line-height:1.75;padding-left:20px} #p-guide code{background:#efe9dc;border-radius:5px;padding:1px 6px;font-size:12.5px}
+
+#man-modal{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:99;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+.man-box{background:var(--pn);border-radius:14px;max-width:820px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.man-box textarea{width:100%}
 </style>
 </head>
 <body>
@@ -106,7 +110,7 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 <div class="card">
 <h3 style="margin-top:0">🚀 5분 만에 첫 영상 시작하기</h3>
 <ol class="steps">
-<li><b>설정 탭</b>(왼쪽 ⚙)을 열어 <b>Anthropic API 키</b>를 붙여넣어요. (아래 "키는 어디서 받나요?" 참고) 키는 <b>이 브라우저에만</b> 저장돼요. 서버로 보내지 않아요.</li>
+<li><b>키 없이 바로 시작해도 돼요!</b> 기본값이 <b>수동 모드</b>(API 없이 · 크레딧 0원)라서 설정을 건드릴 필요가 없어요. 대신 Claude가 필요한 단계마다 창이 떠요 → <b>프롬프트 복사</b> → claude.ai 새 대화에 붙여넣기 → 답변을 복사해 창에 붙여넣고 <b>적용</b>. 사용량은 claude.ai 구독에서 나가요. (자동 호출을 원하면 설정에서 수동 모드를 끄고 API 키를 넣어요. 아래 "키는 어디서 받나요?" 참고)</li>
 <li><b>① 저작권 수정</b> 탭 맨 위 <b>"제미나이에 붙여넣을 프롬프트 만들기"</b>에 유튜브 링크를 넣고 <code>프롬프트 복사</code>를 눌러 제미나이에 붙여넣어요. 제미나이가 준 대본(txt)이 <b>원본 스크립트</b>가 돼요. 그다음 아래 왼쪽 칸에 <b>원본 유튜브 스크립트</b>(시간이 섞여 있어도 괜찮아요), 오른쪽 칸에 <b>내 1차 대본</b>을 붙여넣어요.</li>
 <li><b>영상 분량(분)</b>을 적어요 (예: 20). 이걸 안 적으면 실행이 안 돼요. 분량은 늘 먼저 정하는 규칙이에요. 😊</li>
 <li><b>▶ 한큐</b>를 눌러요. ①→②→③→④가 차례로 자동으로 돌아가요. 진행 상황은 각 칸 아래에 실시간으로 보여요.</li>
@@ -114,7 +118,18 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 </ol>
 </div>
 
-<details class="card" open><summary><b>🔑 키는 어디서 받나요?</b></summary>
+<details class="card" open><summary><b>✋ 수동 모드(기본) — 어떻게 돌아가나요?</b></summary>
+<ol class="steps">
+<li>▶ 한큐나 각 단계 버튼을 누르면, Claude가 필요한 순간마다 <b>"수동 모드" 창</b>이 떠요.</li>
+<li><b>프롬프트 복사</b> → claude.ai에서 <b>새 대화</b>를 열어 붙여넣고 보내요. (사실 확인이 필요한 ①②에서는 <b>웹 검색을 켜 두세요</b>.)</li>
+<li>답변이 끝나면 답변 아래 <b>복사 버튼</b>으로 전체를 복사해서 창의 아래 칸에 붙여넣고 <b>적용</b>을 눌러요. 그러면 허브가 다음 단계로 알아서 넘어가요.</li>
+<li>글자 수 보정 창은 <b>"건너뛰기"</b>가 있어요. ±3%만 맞으면 괜찮을 땐 건너뛰어도 돼요.</li>
+</ol>
+<p class="hint">한큐 한 편에 이런 창이 대략 8~12번 떠요(① 1~2, ② 2~3, ③ 2, ④ 1~2). 복사·붙여넣기만 하면 돼요. 다국어 번역은 창이 많아지니 언어를 1~2개씩 골라서 하세요. 출처 링크는 자동 대조가 안 되어 <b>"직접 확인"</b>으로 표시돼요.</p>
+<p class="warn">내레이션(ElevenLabs)은 수동 모드와 상관없이 ElevenLabs 크레딧이 들어요. 안 쓰고 플레이어에 mp3를 직접 붙여도 돼요.</p>
+</details>
+
+<details class="card"><summary><b>🔑 (자동 호출을 쓸 때만) 키는 어디서 받나요?</b></summary>
 <p><b>Anthropic (Claude) 키 — 꼭 필요해요</b></p>
 <ol class="steps">
 <li><code>console.anthropic.com</code>에 로그인해요. (claude.ai 구독과는 따로예요. API는 쓴 만큼 결제돼요.)</li>
@@ -235,6 +250,8 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
   <p class="sub">키와 설정은 <b>이 브라우저 안에만</b> 저장됩니다(서버로 보내지 않고, Anthropic·ElevenLabs로 직접 호출만 합니다).</p>
   <div class="card">
     <h3 style="margin-top:0">Anthropic (Claude)</h3>
+    <div class="good" style="margin:8px 0"><label class="chk"><input type="checkbox" data-bind="set.manual"> <b>API 없이 쓰기 (수동 모드 · 크레딧 0원)</b></label>
+      <div class="hint" style="margin-top:4px">켜져 있으면 키가 필요 없어요. Claude가 필요한 단계마다 <b>프롬프트 복사 → claude.ai에 붙여넣기 → 답변 붙여넣기</b> 창이 떠요. 사용량은 claude.ai 구독에서 나가요. 끄면 아래 API 키로 자동 호출(크레딧 사용)해요.</div></div>
     <div class="row">
       <div><label class="f">API 키 (sk-ant-…)</label><input type="password" data-bind="set.anthropicKey" placeholder="sk-ant-api03-..." autocomplete="off"></div>
     <details class="warn" style="margin-top:8px"><summary><b>🔑 API 키가 뭔가요? 어디서 찾나요?</b></summary>
@@ -558,7 +575,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
   geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
-  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, webSearch: true, maxSearches: 10, fallbacks: true,
+  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, manual: true, webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
   sfxCollage: 'photorealistic cut-out subject with a thin black outline, isolated on a solid flat single-color background, studio lighting, crisp edges, no text, no watermark. NOT paper texture, NOT paper craft.',
@@ -706,8 +723,43 @@ async function readStream(res, onText) {
   return { blocks: blocks.filter(Boolean), stop, details, usage, urls, text: blocks.filter(b => b && b.type === 'text').map(b => b.text).join('') };
 }
 
+
+/* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
+const MAN_LABEL = { s1: '① 저작권 수정 · 대본 작성', s2: '② 최종 검수·수정', ch: '② 챕터 나누기', s3: '③ 영상 설계', s4: '④ 제목·설명·태그' };
+let MAN_N = 0;
+const msgText = c => typeof c === 'string' ? c : (c || []).map(b => (b && b.text) || '').join('');
+function buildManualPrompt(o) {
+  const ms = o.messages, multi = ms.length > 1;
+  const conv = multi ? ms.map(m => (m.role === 'user' ? '[사용자]\n' : '[Claude의 이전 답변]\n') + msgText(m.content)).join('\n\n') : msgText(ms[0].content);
+  return `아래 [지시문]을 따라 작업하세요.${o.search ? ' 웹 검색을 켜고 사실·수치·출처를 검색으로 확인하세요.' : ''}\n답은 지시문이 정한 출력 형식(<<<구분자>>>, JSON 등)을 정확히 지키고, 그 밖의 인사말·설명은 붙이지 마세요.${multi ? '\n[대화]의 마지막 [사용자] 메시지에 답하세요.' : ''}\n\n[지시문]\n${o.system}\n\n[${multi ? '대화' : '요청 내용'}]\n${conv}`;
+}
+function manualClaude(o) {
+  return new Promise((resolve, reject) => {
+    MAN_N++; const prompt = buildManualPrompt(o); const title = o.title || MAN_LABEL[o.stage] || (o.model ? '번역' : 'Claude 요청');
+    const ov = document.createElement('div'); ov.id = 'man-modal'; ov.innerHTML = `<div class="man-box">
+      <h3 style="margin:0 0 6px">✋ 수동 모드 · ${esc(title)} <span class="hint">(${MAN_N}번째 요청)</span></h3>
+      <ol class="steps" style="margin:6px 0">
+        <li><b>프롬프트 복사</b>를 눌러요.</li>
+        <li><b>claude.ai</b>에서 <b>새 대화</b>를 열어 붙여넣고 보내요${o.search ? ' (웹 검색 켜기 권장)' : ''}.</li>
+        <li>답변이 끝나면 답변 아래 <b>복사 버튼</b>으로 <b>전체</b>를 복사해, 아래 칸에 붙여넣고 <b>적용</b>을 눌러요.</li>
+      </ol>
+      <div class="btns"><button class="b pri" id="man-copy">프롬프트 복사</button><span class="hint" id="man-info">${prompt.length.toLocaleString()}자</span></div>
+      <details><summary class="hint">프롬프트 미리보기</summary><textarea readonly id="man-prompt" style="min-height:140px"></textarea></details>
+      <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
+      <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
+      <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
+    document.body.appendChild(ov); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
+    const close = () => ov.remove();
+    q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
+    ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
+    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`수동 모드 응답 적용 (${MAN_LABEL[o.stage] || title}) · ${text.length.toLocaleString()}자`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
+    const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
+    q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
+    q('#man-copy').focus();
+  });
+}
 async function claude(o) {
-  const st = S.settings; if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
+  const st = S.settings; if (st.manual) return manualClaude(o); if (!st.anthropicKey) throw new Error('설정 탭에서 Anthropic API 키를 먼저 입력하세요.');
   const sc = (st.stageCfg && st.stageCfg[o.stage]) || {}; const model = o.model || sc.model || st.model; const useSearch = !!(o.search && st.webSearch);
   const canFb = st.fallbacks && /^claude-(fable|opus-5|sonnet-5-5)/.test(model);
   const variants = []; const add = (fb, stp) => { if (!variants.some(v => v.fb === fb && v.stp === stp)) variants.push({ fb, stp }); };
@@ -829,7 +881,7 @@ async function fitLength({ system, messages, replyText, script, target, label, l
     msgs = [...msgs, { role: 'assistant', content: cur }, { role: 'user', content: ask }];
     log(`${label}: 글자 수 ${n}자 → 목표 ${target}자로 보정 요청 (${k + 1}/${maxTry})`);
     const lv = live ? makeLive(live, `${label} 글자 수 보정 ${k + 1}/${maxTry} (현재 ${n.toLocaleString()}자 → 목표 ${target.toLocaleString()}자)`) : null;
-    const r = await claude({ stage: /①/.test(label) ? 's1' : 's2', system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
+    let r; try { r = await claude({ stage: /①/.test(label) ? 's1' : 's2', title: label + ' 글자 수 보정', skippable: true, system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick }); } catch (e) { if (e.manualSkip) { if (lv) lv.done('보정 건너뜀'); break; } throw e; }
     const sc = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!sc) break; cur = r.text;
     const len = countChars(sc); if (Math.abs(len - target) < Math.abs(best.len - target)) best = { script: sc, len };
   }
@@ -839,11 +891,13 @@ async function fitLength({ system, messages, replyText, script, target, label, l
 /* 출처 링크 검증: 검색 결과에서 실제로 나온 URL인지 */
 const normUrl = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/[)\].,;]+$/, '').replace(/\/$/, '');
 function checkSources(text, seen) {
+  const manual = S.settings.manual && !(seen || []).length;
   const set = (seen || []).map(normUrl); const lines = String(text || '').split('\n').filter(l => l.trim()); const out = [];
   for (const l of lines) {
     const us = l.match(/https?:\/\/[^\s)>\]]+/g) || [];
     if (!us.length) { out.push(`<div>${esc(l)}</div>`); continue; }
     const bad = us.filter(u => { const n = normUrl(u); return !set.some(s => s === n || s.startsWith(n) || n.startsWith(s)); });
+    if (manual) { out.push(`<div><span class="tag">직접 확인</span>${esc(l)}</div>`); continue; }
     out.push(`<div>${bad.length ? '<span class="tag wa">⚠ 검색 결과에 없던 링크</span>' : '<span class="tag ok">✓ 검색으로 확인됨</span>'}${esc(l)}</div>`);
   }
   return out.join('') || '<span class="hint">출처가 없습니다.</span>';
@@ -1370,7 +1424,7 @@ async function runPackage() {
   if (!titles.some(t => t.recommended) && titles[0]) titles[0].recommended = true;
   let tags = fitTags(j.tags || [], st.tagLimit);
   if (tagLen(tags) < st.tagLimit - 40) { // 1회 보충
-    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ stage: 's4', system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
+    try { const rest = st.tagLimit - tagLen(tags) - 1; const r2 = await claude({ stage: 's4', skippable: true, title: '④ 검색 태그 보충', system: '영상과 관련된 유튜브 검색 태그를 추가합니다. 한국어 중심의 짧은 검색어, 기존과 의미가 겹치지 않게, 무관한 키워드 금지. 출력은 JSON 문자열 배열 하나만.', messages: [{ role: 'user', content: `영상 제목 후보: ${titles.map(t => t.text).join(' / ')}\n기존 태그: ${tags.join(',')}\n남은 글자 수: ${rest}자 (태그마다 글자 수+쉼표 1자, 공백이 있으면 +2자). 이 안에 최대한 가깝게 채울 추가 태그를 주세요.` }], search: false, effort: 'low', maxTokens: 4000 }); tags = fitTags([...tags, ...parseJsonLoose(r2.text)], st.tagLimit); } catch (e) { warns.push('태그 보충 호출 실패: ' + e.message); }
   }
   if (tags.length < st.tagMin) warns.push(`검색 태그 ${tags.length}개 — 최소 ${st.tagMin}개에 못 미칩니다(관련 있는 태그만 넣은 결과일 수 있습니다)`);
   let hashtags = (j.hashtags || []).map(h => '#' + String(h).replace(/^#+/, '').replace(/\s+/g, '')).filter((h, k, a) => h.length > 1 && a.indexOf(h) === k); if (hashtags.length > hn) hashtags = hashtags.slice(0, hn); if (hashtags.length < hn) warns.push(`해시태그 ${hashtags.length}개 (설정 ${hn}개)`);
@@ -1562,7 +1616,7 @@ function renderAll() { renderProjSel(); refreshBindings(); renderS1(); renderS2(
 /* ---------- 시작 ---------- */
 (async function init() {
   loadState(); const p = P(); if (!p.s1.cpm) p.s1.cpm = S.settings.cpm;
-  if (!S.settings.anthropicKey) { goto('settings'); }
+  if (!S.settings.manual && !S.settings.anthropicKey) { goto('settings'); }
   renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. 설정 탭에서 API 키를 확인하세요.', 'o');
   window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, runChapters, undoChapters, paragraphsOf, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
 })();

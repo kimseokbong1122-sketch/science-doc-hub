@@ -126,7 +126,7 @@ function renderAll() { renderProjSel(); refreshBindings(); renderS1(); renderS2(
 /* ---------- 시작 ---------- */
 (async function init() {
   loadState(); const p = P(); if (!p.s1.cpm) p.s1.cpm = S.settings.cpm;
-  if (!S.settings.anthropicKey) { goto('settings'); }
+  if (!S.settings.manual && !S.settings.anthropicKey) { goto('settings'); }
   renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. 설정 탭에서 API 키를 확인하세요.', 'o');
   window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, runChapters, undoChapters, paragraphsOf, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
 })();

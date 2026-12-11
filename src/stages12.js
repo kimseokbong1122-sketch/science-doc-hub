@@ -41,7 +41,7 @@ async function fitLength({ system, messages, replyText, script, target, label, l
     msgs = [...msgs, { role: 'assistant', content: cur }, { role: 'user', content: ask }];
     log(`${label}: 글자 수 ${n}자 → 목표 ${target}자로 보정 요청 (${k + 1}/${maxTry})`);
     const lv = live ? makeLive(live, `${label} 글자 수 보정 ${k + 1}/${maxTry} (현재 ${n.toLocaleString()}자 → 목표 ${target.toLocaleString()}자)`) : null;
-    const r = await claude({ stage: /①/.test(label) ? 's1' : 's2', system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick });
+    let r; try { r = await claude({ stage: /①/.test(label) ? 's1' : 's2', title: label + ' 글자 수 보정', skippable: true, system, messages: msgs, search: false, onText: lv && lv.onText, onTick: lv && lv.onTick }); } catch (e) { if (e.manualSkip) { if (lv) lv.done('보정 건너뜀'); break; } throw e; }
     const sc = cleanScript(section(r.text, 'FINAL_SCRIPT')); if (!sc) break; cur = r.text;
     const len = countChars(sc); if (Math.abs(len - target) < Math.abs(best.len - target)) best = { script: sc, len };
   }
@@ -51,11 +51,13 @@ async function fitLength({ system, messages, replyText, script, target, label, l
 /* 출처 링크 검증: 검색 결과에서 실제로 나온 URL인지 */
 const normUrl = u => String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/[)\].,;]+$/, '').replace(/\/$/, '');
 function checkSources(text, seen) {
+  const manual = S.settings.manual && !(seen || []).length;
   const set = (seen || []).map(normUrl); const lines = String(text || '').split('\n').filter(l => l.trim()); const out = [];
   for (const l of lines) {
     const us = l.match(/https?:\/\/[^\s)>\]]+/g) || [];
     if (!us.length) { out.push(`<div>${esc(l)}</div>`); continue; }
     const bad = us.filter(u => { const n = normUrl(u); return !set.some(s => s === n || s.startsWith(n) || n.startsWith(s)); });
+    if (manual) { out.push(`<div><span class="tag">직접 확인</span>${esc(l)}</div>`); continue; }
     out.push(`<div>${bad.length ? '<span class="tag wa">⚠ 검색 결과에 없던 링크</span>' : '<span class="tag ok">✓ 검색으로 확인됨</span>'}${esc(l)}</div>`);
   }
   return out.join('') || '<span class="hint">출처가 없습니다.</span>';
