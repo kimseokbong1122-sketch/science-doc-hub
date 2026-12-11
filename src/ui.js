@@ -44,6 +44,7 @@ function bindAction(sel, stage, liveId, fn) {
 }
 
 /* ---------- 단계 버튼 ---------- */
+runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage);
 bindAction('#s1-run', 's1', '#s1-live', runStage1);
 $('#s1-next').onclick = () => { const p = P(); p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); renderS2(); goto('s2'); };
 $('#s2-pull').onclick = () => { const p = P(); if (!p.s1.final) return alert('①의 최종 대본이 아직 없습니다.'); p.s2.input = p.s1.final; refreshBindings(); };
@@ -90,17 +91,17 @@ document.addEventListener('click', async e => {
 /* ---------- 한큐 ---------- */
 $('#s1-all').onclick = async () => {
   const b = $('#s1-all'), st = $('#all-status'), p = P(); b.disabled = true; $('#s1-run').disabled = true;
-  const say = m => { st.textContent = m; log(m); };
+  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
   try {
     say('▶ 한큐 ① 원본 분석·전체 수정…'); await runStage1();
     p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); say('▶ 한큐 ② 1차 검수…'); await runReview();
-    if (!p.all.autoApprove) { renderS2(); goto('s2'); say('② 검수 결과를 확인하고 승인 버튼을 눌러 주세요. (한큐 일시 중단)'); return; }
+    if (!p.all.autoApprove) { renderS2(); goto('s2'); PROG.allMsg = '✋ ② 검수 결과를 확인하고 «전체 수정 승인» 버튼을 눌러 주세요 (한큐 일시 중단)'; say('② 검수 결과를 확인하고 승인 버튼을 눌러 주세요. (한큐 일시 중단)'); return; }
     say('▶ 한큐 ② 승인 → 전체 수정…'); await runReviewFix();
     if (p.all.doS3) { say('▶ 한큐 ③ 대본 분해·자막 끊기·장면 설계·프롬프트…'); await pullS3Script(); await runStage3Auto(); }
     if (p.all.doS4) { say('▶ 한큐 ④ 제목·설명·태그…'); pullS4(); srtFrom3(); await runPackage(); }
-    say('✅ 한큐 완료 — ③에서 내레이션(ElevenLabs)을 만든 뒤 플레이어 HTML을 내려받고, ④에서 SRT를 다시 만들어 주세요.');
-  } catch (e) { say('❌ 한큐 중단: ' + e.message); log('❌ ' + e.message, 'e'); }
-  finally { b.disabled = false; $('#s1-run').disabled = false; updateDots(); renderAll(); }
+    PROG.allMsg = '✅ 한큐 완료 (' + mmss(Date.now() - PROG.all0) + ') — 다음: ③ 탭에서 내레이션을 만들고 플레이어를 내려받아요'; say('✅ 한큐 완료 — ③에서 내레이션(ElevenLabs)을 만든 뒤 플레이어 HTML을 내려받고, ④에서 SRT를 다시 만들어 주세요.');
+  } catch (e) { PROG.allMsg = '❌ 한큐 중단: ' + e.message; say('❌ 한큐 중단: ' + e.message); log('❌ ' + e.message, 'e'); }
+  finally { PROG.allOn = false; Object.keys(PROG.ov).forEach(k => { if (PROG.ov[k] === 'pend') delete PROG.ov[k]; }); progRender(); b.disabled = false; $('#s1-run').disabled = false; updateDots(); renderAll(); }
 };
 
 /* ---------- 프로젝트 ---------- */
@@ -121,7 +122,7 @@ $('#pj-zip').onclick = () => {
 };
 $('#btnLog').onclick = () => $('#logbox').classList.toggle('on');
 
-function renderAll() { renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
+function renderAll() { progRender(); renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
 
 /* ---------- 시작 ---------- */
 (async function init() {

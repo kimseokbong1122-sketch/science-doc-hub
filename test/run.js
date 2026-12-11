@@ -153,11 +153,13 @@ const initScript = ({ toneB64 }) => {
   A(lst.includes('TS_SAME True') && lst.includes('subtitles_ru.srt') && lst.includes('None'), '다국어 zip 유효 · 타임스탬프 동일');
   A(lst.includes('Короткий заголовок'), '100자 초과 제목 자동 단축');
 
+  const pr0 = await page.evaluate(() => ({ done: document.querySelectorAll('#prog .pchip.done').length, err: document.querySelectorAll('#prog .pchip.err').length, line: document.querySelector('#prog .pline').textContent }));
+  console.log('progress', JSON.stringify(pr0)); A(pr0.done >= 6 && pr0.err === 0 && /한큐 완료/.test(pr0.line), '진행 현황: 한큐 후 6~7단계 ✅, 완료 문구 표시');
   // 수동 모드: API를 부르지 않고 복사·붙여넣기 창으로 응답을 받는다
   const nreq = await page.evaluate(() => window.__reqs.length);
   const man = await (async () => {
     await page.evaluate(() => { window.__hub.S.settings.manual = true; window.__manP = window.__hub.claude({ stage: 's4', system: 'SYS-지시', messages: [{ role: 'user', content: 'USER-내용' }], search: true }).then(r => window.__manR = r.text, e => window.__manE = e.message); });
-    await page.waitForSelector('#man-modal'); const prompt = await page.inputValue('#man-prompt'); const okDisabled = await page.isDisabled('#man-ok');
+    await page.waitForSelector('#man-modal'); const progWait = await page.evaluate(() => ({ line: !!document.querySelector('#prog .pline.wait'), chips: document.querySelectorAll('#man-prog .pchip').length, txt: document.querySelector('#prog .pline').textContent.slice(0, 60) })); const prompt = await page.inputValue('#man-prompt'); const okDisabled = await page.isDisabled('#man-ok');
     await page.fill('#man-ans', '<<<FINAL_SCRIPT>>>\n붙여넣은 답변'); await page.click('#man-ok'); await page.waitForTimeout(200);
     const r1 = await page.evaluate(() => window.__manR);
     await page.evaluate(() => { window.__manP = window.__hub.claude({ stage: 's1', skippable: true, system: 'S2', messages: [{ role: 'user', content: 'U2' }, { role: 'assistant', content: 'A2' }, { role: 'user', content: 'U3' }] }).catch(e => window.__manE = (e.manualSkip ? 'SKIP:' : '') + e.message); });
@@ -167,12 +169,13 @@ const initScript = ({ toneB64 }) => {
     await page.evaluate(() => { const p = window.__hub.P(); window.__keepFinal = p.s2.final; const paras = []; for (let i = 1; i <= 8; i++) paras.push('문단 ' + i + ' 입니다. 북극곰은 얼음 위에서 사냥합니다.'); p.s2.final = paras.join('\n\n'); p.s2.chN = 2; window.__chP = window.__hub.runChapters().then(() => window.__chDone = true, e => window.__chErr = e.message); });
     await page.waitForSelector('#man-modal'); await page.fill('#man-ans', '```json\n{"chapters":[{"start":3,"title":"처음 이야기"},{"start":6,"title":"두번째 이야기"}]}\n```'); await page.click('#man-ok'); await page.waitForTimeout(400);
     const ch2 = await page.evaluate(() => { const p = window.__hub.P(); const f = p.s2.final; const o = { done: window.__chDone, err: window.__chErr, heads: f.split('\n').filter(l => /^#\d/.test(l)) }; p.s2.final = window.__keepFinal; p.s2.chN = 0; window.__hub.S.settings.manual = false; return o; });
-    return { prompt, okDisabled, r1, p2, e2, ch2, calls: (await page.evaluate(() => window.__reqs.length)) - nreq };
+    return { pw: progWait, after: await page.evaluate(() => !document.querySelector('#prog .pline.wait')), prompt, okDisabled, r1, p2, e2, ch2, calls: (await page.evaluate(() => window.__reqs.length)) - nreq };
   })();
   A(man.prompt.includes('SYS-지시') && man.prompt.includes('USER-내용') && man.prompt.includes('웹 검색'), '수동 모드: 프롬프트(지시문+요청+검색 안내) 생성');
   A(man.okDisabled && man.r1.includes('붙여넣은 답변'), '수동 모드: 붙여넣기 전엔 적용 비활성, 적용하면 응답으로 사용');
   A(man.p2.includes('[Claude의 이전 답변]') && man.e2.startsWith('SKIP:'), '수동 모드: 다중 대화 프롬프트 + 보정 건너뛰기');
   A(man.ch2.done && man.ch2.heads.length === 2 && man.ch2.heads[0] === '#1. 처음 이야기', '수동 모드로 챕터 나누기 완료');
+  A(man.pw && man.pw.line && man.pw.chips === 7 && man.after, '진행 현황: 수동 모드 대기 시 ✋ 안내 + 팝업 안에도 표시 + 적용 후 해제');
   A(man.calls === 0, '수동 모드에서 API 호출 0건');
 
   // 모델·노력 수준 설정

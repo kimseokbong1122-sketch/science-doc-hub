@@ -67,3 +67,15 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 #man-modal{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:99;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
 .man-box{background:var(--pn);border-radius:14px;max-width:820px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .man-box textarea{width:100%}
+
+#prog{background:#fffaf0;border-bottom:1px solid var(--ln);padding:8px 18px 7px;flex-shrink:0}
+.pchips{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;font-size:12.5px}
+.parr{color:#b9ad98;margin:0 2px;font-style:normal}
+.pchip{padding:2px 9px;border-radius:999px;border:1px solid var(--ln);background:#fff;color:#8a7f6d;white-space:nowrap}
+.pchip.done{background:#e8f5ea;border-color:#b6dcbc;color:#245a2c}
+.pchip.run{background:#fff1d6;border-color:#f0c030;color:#7a4a00;animation:bl 1.2s infinite}
+.pchip.wait{background:#ffe27a;border-color:#d9a900;color:#4a3600;font-weight:700}
+.pchip.err{background:#fde8e6;border-color:#e3a39e;color:var(--er)}
+.pbar{height:5px;background:#eee6d6;border-radius:3px;margin:6px 0 5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.pline{font-size:13.5px}.pline.wait{background:#fff3c4;border-radius:6px;padding:4px 8px}.pline.err{color:var(--er)}
+.prog-in{margin:-4px -6px 10px;padding:6px 8px;background:#fffaf0;border:1px solid var(--ln);border-radius:10px}

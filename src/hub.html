@@ -16,6 +16,7 @@
   <button class="b" id="btnAbort" style="padding:4px 10px;display:none">■ 중단</button>
   <button class="b" id="btnLog" style="padding:4px 10px">로그</button>
 </header>
+<div id="prog"></div>
 <div class="layout">
 <nav id="nav">
   <button data-go="guide"><span class="t">📖 사용법</span></button>
@@ -36,7 +37,7 @@
 <h2>📖 사용법 — 처음이어도 괜찮아요</h2>
 <p class="hint">이 허브는 <b>대본 수정 → 검수 → 영상 제작 → 제목·설명·태그</b>를 한 곳에서 이어서 해 주는 도구예요. 천천히 따라오시면 돼요. 아래 항목을 눌러 펼쳐서 보세요 🙂</p>
 
-<div class="good"><b>한 줄 요약</b><br>① 설정에 키 넣기 → ② 원본 스크립트·1차 대본 붙여넣기 → ③ 분량(분) 고르기 → ④ <b>▶ 한큐</b> 누르기. 그 뒤엔 나오는 결과를 확인하고 필요한 파일만 받으면 끝!</div>
+<div class="good"><b>한 줄 요약</b><br>① 원본 스크립트·1차 대본 붙여넣기 → ② 분량(분) 적기 → ③ <b>▶ 한큐</b> 누르기 → ④ 팝업이 뜨면 <b>복사 → claude.ai에 붙여넣기 → 답변 붙여넣기</b>. (키는 필요 없어요. 화면 맨 위 진행 줄에서 지금 어디인지 볼 수 있어요.)</div>
 
 <div class="card">
 <h3 style="margin-top:0">🚀 5분 만에 첫 영상 시작하기</h3>
@@ -48,6 +49,8 @@
 <li>끝나면 <b>③ 영상 제작</b> 탭에서 프롬프트 TXT와 플레이어를 받고, <b>④ 탭</b>에서 제목·설명·태그를 복사하면 돼요.</li>
 </ol>
 </div>
+
+<div class="good"><b>📊 지금 어디까지 됐는지 보는 법</b><br>화면 맨 위에 <b>진행 현황 줄</b>이 항상 떠 있어요. 단계마다 <b>○ 대기 → ⏳ 진행 중 → ✅ 완료</b>로 바뀌고, <b>✋ 내 차례</b>는 "지금 복사·붙여넣기 하실 차례"라는 뜻이에요. 아래 한 줄에 <b>지금 뭘 하는지, 몇 초 지났는지, 지금 내가 할 일</b>이 글로 나와요. 막대는 7단계 중 몇 개가 끝났는지 보여줘요.</div>
 
 <details class="card" open><summary><b>✋ 수동 모드(기본) — 어떻게 돌아가나요?</b></summary>
 <ol class="steps">

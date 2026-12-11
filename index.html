@@ -73,11 +73,23 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 #man-modal{position:fixed;inset:0;background:rgba(20,16,12,.55);z-index:99;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
 .man-box{background:var(--pn);border-radius:14px;max-width:820px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .man-box textarea{width:100%}
+
+#prog{background:#fffaf0;border-bottom:1px solid var(--ln);padding:8px 18px 7px;flex-shrink:0}
+.pchips{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;font-size:12.5px}
+.parr{color:#b9ad98;margin:0 2px;font-style:normal}
+.pchip{padding:2px 9px;border-radius:999px;border:1px solid var(--ln);background:#fff;color:#8a7f6d;white-space:nowrap}
+.pchip.done{background:#e8f5ea;border-color:#b6dcbc;color:#245a2c}
+.pchip.run{background:#fff1d6;border-color:#f0c030;color:#7a4a00;animation:bl 1.2s infinite}
+.pchip.wait{background:#ffe27a;border-color:#d9a900;color:#4a3600;font-weight:700}
+.pchip.err{background:#fde8e6;border-color:#e3a39e;color:var(--er)}
+.pbar{height:5px;background:#eee6d6;border-radius:3px;margin:6px 0 5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.pline{font-size:13.5px}.pline.wait{background:#fff3c4;border-radius:6px;padding:4px 8px}.pline.err{color:var(--er)}
+.prog-in{margin:-4px -6px 10px;padding:6px 8px;background:#fffaf0;border:1px solid var(--ln);border-radius:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔬 과학다큐 <small id="ver" style="font-size:11px;font-weight:400;opacity:.6">수동모드 지원판 · 12/11 22:48</small></h1>
+  <h1>🔬 과학다큐 <small id="ver" style="font-size:11px;font-weight:400;opacity:.6">수동모드 지원판 · 12/11 22:51</small></h1>
   <select id="projSel" title="프로젝트"></select>
   <button class="b" id="btnNewProj" style="padding:4px 10px">＋ 새 영상</button>
   <span class="sp"></span>
@@ -85,6 +97,7 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
   <button class="b" id="btnAbort" style="padding:4px 10px;display:none">■ 중단</button>
   <button class="b" id="btnLog" style="padding:4px 10px">로그</button>
 </header>
+<div id="prog"></div>
 <div class="layout">
 <nav id="nav">
   <button data-go="guide"><span class="t">📖 사용법</span></button>
@@ -105,7 +118,7 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 <h2>📖 사용법 — 처음이어도 괜찮아요</h2>
 <p class="hint">이 허브는 <b>대본 수정 → 검수 → 영상 제작 → 제목·설명·태그</b>를 한 곳에서 이어서 해 주는 도구예요. 천천히 따라오시면 돼요. 아래 항목을 눌러 펼쳐서 보세요 🙂</p>
 
-<div class="good"><b>한 줄 요약</b><br>① 설정에 키 넣기 → ② 원본 스크립트·1차 대본 붙여넣기 → ③ 분량(분) 고르기 → ④ <b>▶ 한큐</b> 누르기. 그 뒤엔 나오는 결과를 확인하고 필요한 파일만 받으면 끝!</div>
+<div class="good"><b>한 줄 요약</b><br>① 원본 스크립트·1차 대본 붙여넣기 → ② 분량(분) 적기 → ③ <b>▶ 한큐</b> 누르기 → ④ 팝업이 뜨면 <b>복사 → claude.ai에 붙여넣기 → 답변 붙여넣기</b>. (키는 필요 없어요. 화면 맨 위 진행 줄에서 지금 어디인지 볼 수 있어요.)</div>
 
 <div class="card">
 <h3 style="margin-top:0">🚀 5분 만에 첫 영상 시작하기</h3>
@@ -117,6 +130,8 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 <li>끝나면 <b>③ 영상 제작</b> 탭에서 프롬프트 TXT와 플레이어를 받고, <b>④ 탭</b>에서 제목·설명·태그를 복사하면 돼요.</li>
 </ol>
 </div>
+
+<div class="good"><b>📊 지금 어디까지 됐는지 보는 법</b><br>화면 맨 위에 <b>진행 현황 줄</b>이 항상 떠 있어요. 단계마다 <b>○ 대기 → ⏳ 진행 중 → ✅ 완료</b>로 바뀌고, <b>✋ 내 차례</b>는 "지금 복사·붙여넣기 하실 차례"라는 뜻이에요. 아래 한 줄에 <b>지금 뭘 하는지, 몇 초 지났는지, 지금 내가 할 일</b>이 글로 나와요. 막대는 7단계 중 몇 개가 끝났는지 보여줘요.</div>
 
 <details class="card" open><summary><b>✋ 수동 모드(기본) — 어떻게 돌아가나요?</b></summary>
 <ol class="steps">
@@ -724,6 +739,32 @@ async function readStream(res, onText) {
 }
 
 
+/* ---------- 진행 현황 (화면 상단 고정) ---------- */
+const PSTEPS = [['s1', '① 대본 작성'], ['rv', '② 1차 검수'], ['fx', '② 수정·확정'], ['ch', '② 챕터 나누기'], ['ck', '③ 자막 끊기'], ['pl', '③ 장면 설계·프롬프트'], ['s4', '④ 제목·설명·태그']];
+const PROG = { ov: {}, cur: null, waiting: null, t0: {}, all0: 0, allOn: false, msg: '', allMsg: '' };
+function progData(k) { try { const p = P(); return { s1: !!p.s1.final, rv: !!p.s2.review, fx: !!p.s2.final, ch: !!p.s2.chInfo, ck: Object.keys(p.s3.chunks || {}).length > 0, pl: !!p.s3.plan, s4: !!p.s4.pkg }[k]; } catch (e) { return false; } }
+const progState = k => PROG.ov[k] || (progData(k) ? 'done' : 'idle');
+function progSet(k, st) { if (st === 'done' || st === 'idle') delete PROG.ov[k]; else PROG.ov[k] = st; if (st === 'run') { PROG.cur = k; PROG.t0[k] = Date.now(); PROG.msg = ''; } progRender(); }
+function withProg(k, fn) { return async function (...a) { progSet(k, 'run'); try { const r = await fn.apply(this, a); progSet(k, 'done'); return r; } catch (e) { progSet(k, 'err'); PROG.msg = e.message || String(e); throw e; } }; }
+function progWait(on, title, n) { PROG.waiting = on ? { title, n } : null; const k = PROG.cur; if (k && (PROG.ov[k] === 'run' || PROG.ov[k] === 'wait')) PROG.ov[k] = on ? 'wait' : 'run'; progRender(); }
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function progHTML() {
+  const states = PSTEPS.map(([k, n]) => [k, n, progState(k)]); const done = states.filter(x => x[2] === 'done').length; const pct = Math.round(done / PSTEPS.length * 100);
+  const ic = { done: '✅', run: '⏳', wait: '✋', err: '❌', pend: '○', idle: '○' }, tx = { done: '완료', run: '진행 중', wait: '내 차례', err: '오류', pend: '대기', idle: '' };
+  const chips = states.map(([k, n, s]) => `<span class="pchip ${s}" title="${tx[s]}">${ic[s]} ${n}</span>`).join('<i class="parr">›</i>');
+  const runK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'wait') || Object.keys(PROG.ov).find(k => PROG.ov[k] === 'run'); const errK = Object.keys(PROG.ov).find(k => PROG.ov[k] === 'err');
+  const lab = k => (PSTEPS.find(x => x[0] === k) || [0, k])[1]; let line, cls = '';
+  if (PROG.waiting) { line = `<b>✋ 지금 할 일</b> — 「${esc(PROG.waiting.title)}」 팝업에서 <b>프롬프트 복사</b> → claude.ai <b>새 대화</b>에 붙여넣기 → 답변 전체를 복사해 팝업에 붙여넣고 <b>적용</b> (이번이 ${PROG.waiting.n}번째 요청)`; cls = 'wait'; }
+  else if (runK) { line = `<b>⏳ ${esc(lab(runK))}</b> 처리 중… ${mmss(Date.now() - (PROG.t0[runK] || Date.now()))} 경과 <span class="hint">(사고·웹 검색 중에는 글자가 안 보일 수 있어요. 멈춘 게 아니에요)</span>`; cls = 'run'; }
+  else if (errK) { line = `<b>❌ ${esc(lab(errK))} 실패</b> — ${esc(PROG.msg || '로그를 확인하세요')}`; cls = 'err'; }
+  else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : 'done'; }
+  else line = done === PSTEPS.length ? '✅ 모든 단계가 완료되어 있어요' : '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
+  const all = PROG.allOn ? ` · 한큐 전체 경과 ${mmss(Date.now() - PROG.all0)}` : '';
+  return `<div class="pchips">${chips}</div><div class="pbar"><i style="width:${pct}%"></i></div><div class="pline ${cls}">${line}<span class="hint"> · ${done}/${PSTEPS.length} 단계 완료${all}</span></div>`;
+}
+function progRender() { const el = document.getElementById('prog'); if (el) el.innerHTML = progHTML(); const m = document.getElementById('man-prog'); if (m) m.innerHTML = progHTML(); }
+setInterval(() => { try { progRender(); } catch (e) { } }, 1000);
+
 /* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
 const MAN_LABEL = { s1: '① 저작권 수정 · 대본 작성', s2: '② 최종 검수·수정', ch: '② 챕터 나누기', s3: '③ 영상 설계', s4: '④ 제목·설명·태그' };
 let MAN_N = 0;
@@ -748,8 +789,8 @@ function manualClaude(o) {
       <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
       <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
       <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
-    document.body.appendChild(ov); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
-    const close = () => ov.remove();
+    ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
+    const close = () => { ov.remove(); progWait(false); };
     q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
     ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
     q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`수동 모드 응답 적용 (${MAN_LABEL[o.stage] || title}) · ${text.length.toLocaleString()}자`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
@@ -1534,6 +1575,7 @@ function bindAction(sel, stage, liveId, fn) {
 }
 
 /* ---------- 단계 버튼 ---------- */
+runStage1 = withProg('s1', runStage1); runReview = withProg('rv', runReview); runReviewFix = withProg('fx', runReviewFix); runChapters = withProg('ch', runChapters); runChunks = withProg('ck', runChunks); runPlan = withProg('pl', runPlan); runPackage = withProg('s4', runPackage);
 bindAction('#s1-run', 's1', '#s1-live', runStage1);
 $('#s1-next').onclick = () => { const p = P(); p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); renderS2(); goto('s2'); };
 $('#s2-pull').onclick = () => { const p = P(); if (!p.s1.final) return alert('①의 최종 대본이 아직 없습니다.'); p.s2.input = p.s1.final; refreshBindings(); };
@@ -1580,17 +1622,17 @@ document.addEventListener('click', async e => {
 /* ---------- 한큐 ---------- */
 $('#s1-all').onclick = async () => {
   const b = $('#s1-all'), st = $('#all-status'), p = P(); b.disabled = true; $('#s1-run').disabled = true;
-  const say = m => { st.textContent = m; log(m); };
+  const say = m => { st.textContent = m; log(m); }; PROG.allOn = true; PROG.all0 = Date.now(); PROG.allMsg = ''; PSTEPS.forEach(([k]) => { PROG.ov[k] = 'pend'; }); if (!(+(P().s2.chN === '' ? 5 : P().s2.chN) > 0)) delete PROG.ov.ch; if (!p.all.doS3) { delete PROG.ov.ck; delete PROG.ov.pl; } if (!p.all.doS4) delete PROG.ov.s4; progRender();
   try {
     say('▶ 한큐 ① 원본 분석·전체 수정…'); await runStage1();
     p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); say('▶ 한큐 ② 1차 검수…'); await runReview();
-    if (!p.all.autoApprove) { renderS2(); goto('s2'); say('② 검수 결과를 확인하고 승인 버튼을 눌러 주세요. (한큐 일시 중단)'); return; }
+    if (!p.all.autoApprove) { renderS2(); goto('s2'); PROG.allMsg = '✋ ② 검수 결과를 확인하고 «전체 수정 승인» 버튼을 눌러 주세요 (한큐 일시 중단)'; say('② 검수 결과를 확인하고 승인 버튼을 눌러 주세요. (한큐 일시 중단)'); return; }
     say('▶ 한큐 ② 승인 → 전체 수정…'); await runReviewFix();
     if (p.all.doS3) { say('▶ 한큐 ③ 대본 분해·자막 끊기·장면 설계·프롬프트…'); await pullS3Script(); await runStage3Auto(); }
     if (p.all.doS4) { say('▶ 한큐 ④ 제목·설명·태그…'); pullS4(); srtFrom3(); await runPackage(); }
-    say('✅ 한큐 완료 — ③에서 내레이션(ElevenLabs)을 만든 뒤 플레이어 HTML을 내려받고, ④에서 SRT를 다시 만들어 주세요.');
-  } catch (e) { say('❌ 한큐 중단: ' + e.message); log('❌ ' + e.message, 'e'); }
-  finally { b.disabled = false; $('#s1-run').disabled = false; updateDots(); renderAll(); }
+    PROG.allMsg = '✅ 한큐 완료 (' + mmss(Date.now() - PROG.all0) + ') — 다음: ③ 탭에서 내레이션을 만들고 플레이어를 내려받아요'; say('✅ 한큐 완료 — ③에서 내레이션(ElevenLabs)을 만든 뒤 플레이어 HTML을 내려받고, ④에서 SRT를 다시 만들어 주세요.');
+  } catch (e) { PROG.allMsg = '❌ 한큐 중단: ' + e.message; say('❌ 한큐 중단: ' + e.message); log('❌ ' + e.message, 'e'); }
+  finally { PROG.allOn = false; Object.keys(PROG.ov).forEach(k => { if (PROG.ov[k] === 'pend') delete PROG.ov[k]; }); progRender(); b.disabled = false; $('#s1-run').disabled = false; updateDots(); renderAll(); }
 };
 
 /* ---------- 프로젝트 ---------- */
@@ -1611,7 +1653,7 @@ $('#pj-zip').onclick = () => {
 };
 $('#btnLog').onclick = () => $('#logbox').classList.toggle('on');
 
-function renderAll() { renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
+function renderAll() { progRender(); renderProjSel(); refreshBindings(); renderS1(); renderS2(); renderS3(); renderS4(); updateDots(); }
 
 /* ---------- 시작 ---------- */
 (async function init() {
