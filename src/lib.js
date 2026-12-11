@@ -17,7 +17,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- 설정 / 프로젝트 ---------- */
 const DEFAULT_SETTINGS = {
   geminiTpl: '{URL}\n이 동영상의 대본을 원본 유지해서 작성해 txt로 다운가능하게 해줘. 소제목과 시간 없이 원본 대본만 준비해준다. 소제목과 시간없이 {분}분량으로 대본을 작성해줘.',
-  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, manual: true, webSearch: true, maxSearches: 10, fallbacks: true,
+  anthropicKey: '', model: 'claude-sonnet-5-5', transModel: 'claude-sonnet-5-5', effort: 'high', stageCfg: {}, defaultsV: 2, manual: true, manAuto: true, webSearch: true, maxSearches: 10, fallbacks: true,
   elKey: '', elVoice: 'YBRudLRm83BV5Mazcr42', elModel: 'eleven_v3',
   cpm: 350, sciTitleCount: 1, hashtagCount: 14, tagLimit: 500, tagMin: 60,
   sfxCollage: 'photorealistic cut-out subject with a thin black outline, isolated on a solid flat single-color background, studio lighting, crisp edges, no text, no watermark. NOT paper texture, NOT paper craft.',
@@ -209,7 +209,7 @@ setInterval(() => { try { progRender(); } catch (e) { } }, 1000);
 
 /* ---------- 수동 모드: API를 부르지 않고 claude.ai 등 Claude 대화에 복사·붙여넣기 (크레딧 0원) ---------- */
 const MAN_LABEL = { s1: '① 저작권 수정 · 대본 작성', s2: '② 최종 검수·수정', ch: '② 챕터 나누기', s3: '③ 영상 설계', s4: '④ 제목·설명·태그' };
-let MAN_N = 0;
+let MAN_N = 0, MAN_OK_T = 0;
 const msgText = c => typeof c === 'string' ? c : (c || []).map(b => (b && b.text) || '').join('');
 function buildManualPrompt(o) {
   const ms = o.messages, multi = ms.length > 1;
@@ -234,11 +234,13 @@ function manualClaude(o) {
     ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); log(`수동 모드: 「${title}」 프롬프트 ${prompt.length.toLocaleString()}자를 만들었어요 → 팝업에서 복사·붙여넣기를 기다리는 중 (${MAN_N}번째 요청)`); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
     const close = () => { ov.remove(); progWait(false); if (ov._vis) document.removeEventListener('visibilitychange', ov._vis); };
     q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
-    q('#man-open').onclick = async () => {
+    const doOpen = async (auto) => {
       await copyText(prompt); const enc = encodeURIComponent(prompt); const url = enc.length < 5500 ? 'https://claude.ai/new?q=' + enc : 'https://claude.ai/new';
-      const w = window.open(url, '_blank', 'noopener'); log('claude.ai 새 대화를 열었어요 — 프롬프트는 클립보드에 복사됨(입력칸이 비어 있으면 Ctrl+V)');
-      q('#man-info').textContent = w ? '✓ 복사 완료 · 새 탭이 열렸어요. 입력칸이 비어 있으면 Ctrl+V로 붙여넣고 보내세요.' : '✓ 복사 완료 · 탭이 차단됐어요 — claude.ai를 직접 열어 Ctrl+V 하세요.';
+      const w = window.open(url, '_blank'); try { if (w) w.opener = null; } catch (e) { }
+      log(`${auto ? '자동으로 ' : ''}claude.ai 새 대화를 열었어요 — 프롬프트는 클립보드에 복사됨(입력칸이 비어 있으면 Ctrl+V)`);
+      q('#man-info').textContent = w === null ? '✓ 복사 완료 · 탭이 차단됐을 수 있어요 — 안 열렸다면 claude.ai를 직접 열어 Ctrl+V 하세요.' : '✓ 복사 완료 · claude.ai 새 탭이 열렸어요. 입력칸이 비어 있으면 Ctrl+V로 붙여넣고 보내세요.';
     };
+    q('#man-open').onclick = () => doOpen(false);
     q('#man-paste').onclick = async () => {
       try { const t = await navigator.clipboard.readText(); if (!t.trim()) throw new Error('empty'); ans.value = t; ans.oninput(); q('#man-info').textContent = `✓ 클립보드에서 ${t.length.toLocaleString()}자를 붙여넣었어요 — 내용을 확인하고 「적용」을 누르세요`; }
       catch (e) { q('#man-info').textContent = '클립보드를 읽지 못했어요 — 아래 칸을 클릭하고 Ctrl+V로 붙여넣어 주세요.'; ans.focus(); }
@@ -246,10 +248,13 @@ function manualClaude(o) {
     const onVis = () => { if (document.visibilityState === 'visible' && !ans.value.trim() && document.body.contains(ov)) { q('#man-info').textContent = '돌아오셨네요! 답변을 복사했다면 「📋 복사한 답변 붙여넣기」를 눌러 주세요'; } };
     document.addEventListener('visibilitychange', onVis); ov._vis = onVis;
     ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
-    q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`답변 ${text.length.toLocaleString()}자를 받았어요 → 앱이 결과를 분석·저장하는 중`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
+    q('#man-ok').onclick = () => { const text = ans.value.trim(); MAN_OK_T = Date.now(); close(); o.onText && o.onText(text, text); log(`답변 ${text.length.toLocaleString()}자를 받았어요 → 앱이 결과를 분석·저장하는 중`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
     const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
     q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
     q('#man-open').focus();
+    // 자동 열기: 직전 「적용」 클릭 직후(브라우저가 팝업을 허용하는 시간)에 다음 요청이 뜨면 복사+새 대화 열기를 자동으로 한다
+    if (S.settings.manAuto !== false && navigator.userActivation && navigator.userActivation.isActive) doOpen(true).catch(() => { });
+    else if (S.settings.manAuto !== false) q('#man-info').textContent = '위의 파란 버튼을 눌러 주세요 (자동 열기는 방금 버튼을 누른 직후에만 가능해요)';
   });
 }
 async function claude(o) {

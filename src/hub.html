@@ -56,8 +56,7 @@
 <ol class="steps">
 <li>▶ 한큐나 각 단계 버튼을 누르면, Claude가 필요한 순간마다 <b>"수동 모드" 창</b>이 떠요.</li>
 <li>창이 뜨면 파란 <b>「🚀 복사하고 claude.ai 새 대화 열기」</b> 버튼 한 번! 프롬프트가 복사되고 claude.ai 새 대화가 <b>새 탭으로 자동으로 열려요</b>. 입력칸에 <b>Ctrl+V</b>(이미 채워져 있으면 그냥 보내기). (사실 확인이 필요한 ①②에서는 <b>웹 검색을 켜 두세요</b>.)</li>
-<li>Claude 답변이 끝나면 답변 아래 복사 버튼을 누르고, 이 탭으로 돌아와 <b>「📋 복사한 답변 붙여넣기」</b> → <b>적용</b>. (직접 붙여넣어도 돼요.)</li>
-<li>답변이 끝나면 답변 아래 <b>복사 버튼</b>으로 전체를 복사해서 창의 아래 칸에 붙여넣고 <b>적용</b>을 눌러요. 그러면 허브가 다음 단계로 알아서 넘어가요.</li>
+<li>Claude 답변이 끝나면 답변 아래 복사 버튼 → 이 탭으로 돌아와 <b>「📋 복사한 답변 붙여넣기」</b> → <b>적용</b>. 그러면 <b>다음 단계 창이 바로 뜨고 claude.ai 새 대화도 자동으로 열려요</b>(설정에서 끌 수 있어요). 앱이 답을 처리하는 동안은 위 진행 현황에 표시돼요.</li>
 <li>글자 수 보정 창은 <b>"건너뛰기"</b>가 있어요. ±3%만 맞으면 괜찮을 땐 건너뛰어도 돼요.</li>
 </ol>
 <p class="hint">한큐 한 편에 이런 창이 대략 8~12번 떠요(① 1~2, ② 2~3, ③ 2, ④ 1~2). 복사·붙여넣기만 하면 돼요. 다국어 번역은 창이 많아지니 언어를 1~2개씩 골라서 하세요. 출처 링크는 자동 대조가 안 되어 <b>"직접 확인"</b>으로 표시돼요.</p>
@@ -186,7 +185,8 @@
   <div class="card">
     <h3 style="margin-top:0">Anthropic (Claude)</h3>
     <div class="good" style="margin:8px 0"><label class="chk"><input type="checkbox" data-bind="set.manual"> <b>API 없이 쓰기 (수동 모드 · 크레딧 0원)</b></label>
-      <div class="hint" style="margin-top:4px">켜져 있으면 키가 필요 없어요. Claude가 필요한 단계마다 <b>「복사하고 claude.ai 새 대화 열기」 버튼 → 답변 붙여넣기 버튼 → 적용</b> 창이 떠요. 사용량은 claude.ai 구독에서 나가요. 끄면 아래 API 키로 자동 호출(크레딧 사용)해요.</div></div>
+      <div class="hint" style="margin-top:4px">켜져 있으면 키가 필요 없어요. Claude가 필요한 단계마다 <b>「복사하고 claude.ai 새 대화 열기」 버튼 → 답변 붙여넣기 버튼 → 적용</b> 창이 떠요. 사용량은 claude.ai 구독에서 나가요. 끄면 아래 API 키로 자동 호출(크레딧 사용)해요.</div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" data-bind="set.manAuto"> 수동 모드 창이 뜨면 <b>claude.ai 새 대화를 자동으로 열고 프롬프트도 복사</b> (「적용」을 누른 직후 다음 창이 뜰 때 편해요)</label></div>
     <div class="row">
       <div><label class="f">API 키 (sk-ant-…)</label><input type="password" data-bind="set.anthropicKey" placeholder="sk-ant-api03-..." autocomplete="off"></div>
     <details class="warn" style="margin-top:8px"><summary><b>🔑 API 키가 뭔가요? 어디서 찾나요?</b></summary>
