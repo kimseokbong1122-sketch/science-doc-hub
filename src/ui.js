@@ -48,6 +48,8 @@ bindAction('#s1-run', 's1', '#s1-live', runStage1);
 $('#s1-next').onclick = () => { const p = P(); p.s2.input = p.s1.final; p.s2.review = ''; p.s2.final = ''; refreshBindings(); renderS2(); goto('s2'); };
 $('#s2-pull').onclick = () => { const p = P(); if (!p.s1.final) return alert('①의 최종 대본이 아직 없습니다.'); p.s2.input = p.s1.final; refreshBindings(); };
 bindAction('#s2-review', 's2', '#s2-live', async () => { await runReview(); if (P().s2.auto) await runReviewFix(); });
+bindAction('#s2-chap', 's2', '#s2-live', () => runChapters());
+$('#s2-chundo').onclick = () => undoChapters();
 bindAction('#s2-fix', 's2', '#s2-live', runReviewFix);
 $('#s2-next').onclick = async () => { try { await pullS3Script(); goto('s3'); } catch (e) { alert(e.message); } };
 $('#s3-pull').onclick = async () => { try { await pullS3Script(); } catch (e) { alert(e.message); } };
@@ -126,5 +128,5 @@ function renderAll() { renderProjSel(); refreshBindings(); renderS1(); renderS2(
   loadState(); const p = P(); if (!p.s1.cpm) p.s1.cpm = S.settings.cpm;
   if (!S.settings.anthropicKey) { goto('settings'); }
   renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. 설정 탭에서 API 키를 확인하세요.', 'o');
-  window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
+  window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, runChapters, undoChapters, paragraphsOf, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
 })();

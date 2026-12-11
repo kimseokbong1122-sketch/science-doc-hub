@@ -44,6 +44,12 @@ const initScript = ({ toneB64 }) => {
     window.__reqs.push({ url, kind: 'claude', model: body.model, hasFb: !!body.fallbacks, tools: (body.tools || []).map(t => t.type), thinking: body.thinking, effort: body.output_config && body.output_config.effort, key: init.headers['x-api-key'], dangerous: init.headers['anthropic-dangerous-direct-browser-access'], beta: init.headers['anthropic-beta'], nmsg: msgs.length, sysHead: sys.slice(0, 40), lastHead: String(last).slice(0, 40) });
     if (body.fallbacks && fbFail++ < 1) return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'fallbacks: unknown field (mock)' } }), { status: 400 });
     const U = typeof last === 'string' ? last : '';
+    if (sys.includes('분량 그대로, 오프닝 제외')) { // 챕터 나누기
+      const N = +sys.match(/오프닝 제외 (\d+)개/)[1]; const K = +U.match(/paragraphs="(\d+)"/)?.[1] || +(first.match(/paragraphs="(\d+)"/) || [])[1];
+      window.__chCalls = (window.__chCalls || 0) + 1; const n = window.__chCalls === 1 ? N - 1 : N; // 첫 응답은 일부러 틀리게(재시도 검증)
+      const ch = []; for (let i = 0; i < n; i++) ch.push({ start: 2 + Math.floor(i * (K - 1) / N), title: i === 0 ? '5년을 굶고도 버텼다' : `#${i + 1}. ${i + 1}번째 이야기의 제목입니다.` });
+      return sse([{ type: 'text', text: '```json\n' + JSON.stringify({ chapters: ch }) + '\n```' }]);
+    }
     // 길이 보정 요청
     if (U.includes('앱이 코드로 센 현재 본문')) { const tag = sys.includes('<<<ANALYSIS>>>') ? 'S1' : 'S2'; const n = +U.match(/목표는 ([\d,]+)자/)[1].replace(/,/g, ''); return sse([{ type: 'text', text: '<<<FINAL_SCRIPT>>>\n' + mkScript(n, tag) }]); }
     if (sys.includes('방송 자막 편집자')) { // 자막 끊기
@@ -103,7 +109,7 @@ const initScript = ({ toneB64 }) => {
   A((await page.textContent('#s1-live')).includes('영상 분량'), '분량 미선택이면 실행 거부');
 
   // 한큐
-  await page.fill('input[data-bind="p.s1.minutes"]', '1'); await page.evaluate(() => { const p = window.__hub.P(); p.s1.cpm = 350; p.all = { autoApprove: true, doS3: true, doS4: true }; window.__hub.renderAll(); });
+  await page.fill('input[data-bind="p.s1.minutes"]', '1'); await page.evaluate(() => { const p = window.__hub.P(); p.s1.cpm = 350; p.all = { autoApprove: true, doS3: true, doS4: true }; p.s2.chN = 0; window.__hub.renderAll(); });
   await page.click('#s1-all'); await page.waitForFunction(() => /한큐 완료|한큐 중단/.test(document.querySelector('#all-status').textContent), null, { timeout: 60000 });
   console.log('status:', await page.textContent('#all-status'));
   const st = await page.evaluate(() => { const p = window.__hub.P(); return { s1: p.s1.stats, s1len: window.__hub.countChars(p.s1.final), s2: p.s2.stats, s2len: window.__hub.countChars(p.s2.final), seen: p.s1.seen, plan: !!p.s3.plan, sc: p.s3.plan && p.s3.plan.scenes.length, warns: p.s3.plan && p.s3.plan.warns, prompts: p.s3.prompts, tags: p.s4.tags, tl: window.__hub.tagLen(p.s4.tags.split(',')), desc: p.s4.desc, pkg: p.s4.pkg, chunks: p.s3.chunks, srt: p.s4.srt }; });
@@ -146,6 +152,21 @@ const initScript = ({ toneB64 }) => {
   const lst = execSync(`python3 -c "import zipfile;z=zipfile.ZipFile('${zp}');print(z.testzip());[print(n,len(z.read(n))) for n in z.namelist()];print(z.read('titles.txt').decode()[:400]);import re;a=z.read('subtitles_ko.srt').decode();b=z.read('subtitles_en.srt').decode();ts=lambda s:re.findall(r'\\\\d\\\\d:\\\\d\\\\d:\\\\d\\\\d,\\\\d{3} --> [\\\\d:,]+',s);print('TS_SAME',ts(a)==ts(b),len(ts(a)))"`).toString(); console.log(lst);
   A(lst.includes('TS_SAME True') && lst.includes('subtitles_ru.srt') && lst.includes('None'), '다국어 zip 유효 · 타임스탬프 동일');
   A(lst.includes('Короткий заголовок'), '100자 초과 제목 자동 단축');
+
+  // ② 챕터 나누기 (분량 그대로 · 오프닝 제외 5개)
+  const ch = await page.evaluate(async () => {
+    const h = window.__hub, p = h.P(), keep = p.s2.final; const paras = []; for (let i = 1; i <= 12; i++) paras.push(`이것은 ${i}번째 문단입니다. ` + '북극곰은 얼음 위에서 사냥합니다. '.repeat(3 + (i % 4)).trim());
+    p.s2.final = '#1. 예전 제목\n' + paras.join('\n\n'); p.s2.chN = 5; const nb = h.countChars(paras.join(''));
+    await h.runChapters(); const f = p.s2.final; const heads = f.split('\n').filter(l => /^#\d+\./.test(l));
+    const out = { calls: window.__chCalls, heads, na: h.countChars(f), nb, firstLine: f.split('\n')[0], info: !!p.s2.chInfo, panel: document.querySelector('#s2-chinfo').textContent.length > 20 };
+    h.undoChapters(); out.undone = !/^#\d+\./m.test(p.s2.final) && h.countChars(p.s2.final) === nb; p.s2.final = keep; p.s2.chN = 0; return out;
+  });
+  console.log('chapters', JSON.stringify(ch));
+  A(ch.heads.length === 5 && ch.heads.every((l, i) => l.startsWith(`#${i + 1}. `)), '챕터 5개 제목 줄 생성(#1.~#5.)');
+  A(ch.na === ch.nb, `분량 그대로 ${ch.nb}자 → ${ch.na}자`);
+  A(!ch.firstLine.startsWith('#'), '오프닝은 제목 없이 시작'); A(ch.heads[0] === '#1. 5년을 굶고도 버텼다' && ch.heads[1] === '#2. 2번째 이야기의 제목입니다', '제목 앞 번호·# 정리, 숫자로 시작하는 제목은 보존');
+  A(ch.calls === 2, '규칙 어긋난 첫 응답 → 자동 재시도');
+  A(ch.undone && ch.panel, '챕터 해제 · 결과 패널');
 
   // 플레이어 다운로드
   await page.click('#nav [data-go="s3"]');

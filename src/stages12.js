@@ -152,7 +152,9 @@ async function runReviewFix() {
   const best = await fitLength({ system: sys, messages, replyText: r.text, script, target: n, label: '②', live: '#s2-live' });
   s.final = best.script; s.changes = section(r.text, 'CHANGES'); s.sources = section(r.text, 'SOURCES'); s.seen = [...new Set([...(s.seen || []), ...r.urls])];
   s.stats = { cpm: +P().s1.cpm || S.settings.cpm, target: n, base: n, baseLabel: '입력 대본 글자 수', final: best.len };
-  lv.done(`✓ 완료 — 최종 ${best.len.toLocaleString()}자 (입력 ${n.toLocaleString()}자)`); setDone('s2'); saveNow(); renderS2();
+  lv.done(`✓ 완료 — 최종 ${best.len.toLocaleString()}자 (입력 ${n.toLocaleString()}자)`); s.chInfo = null; saveNow(); renderS2();
+  if (chCount() > 0) { try { await runChapters(true); } catch (e) { log('⚠ 챕터 나누기 실패 — 최종 대본은 그대로 두었습니다: ' + e.message, 'e'); } }
+  setDone('s2'); saveNow(); renderS2();
 }
 /* 자동 점검 (코드) */
 const CLICHES = ['그런데 놀랍게도', '바로 여기서', '흥미로운 사실은', '이것이 바로', '단순히'];
@@ -175,12 +177,61 @@ function renderQA(el, text) {
   <div style="margin-top:6px">${tag(!q.cliches.length, '습관적 표현')} ${q.cliches.length ? q.cliches.map(c => `'${c[0]}' ${c[1]}회`).join(' · ') : '없음'}</div>
   <div style="margin-top:6px">${tag(!q.suspect.length && !q.bold, '소제목·서식 잔여')} ${q.suspect.length || q.bold ? `의심 줄: ${q.suspect.map(esc).join(' / ')}${q.bold ? ` · ** ${q.bold}개` : ''}` : '없음'}</div>`;
 }
+
+/* ---------- ② 챕터 나누기: "이 대본을 분량 그대로, 오프닝 제외 N개 챕터로 나눠줘." ----------
+   모델은 경계(문단 번호)와 제목만 정한다. 본문은 코드가 그대로 두고 '#N. 제목' 줄만 끼워 넣으므로 분량이 달라지지 않는다. */
+const chCount = () => { const v = P().s2.chN; return v === '' || v === undefined || v === null ? 5 : Math.max(0, Math.floor(+v) || 0); };
+const stripHeadings = t => String(t || '').replace(/\r/g, '').split('\n').filter(l => !/^\s*#\s*\d+\s*[.)]/.test(l)).join('\n').trim();
+function paragraphsOf(t) {
+  const plain = stripHeadings(t); let ps = plain.split(/\n\s*\n/).map(x => x.replace(/\n+/g, ' ').trim()).filter(Boolean);
+  if (ps.length < 8) { const alt = plain.split('\n').map(x => x.trim()).filter(Boolean); if (alt.length > ps.length) ps = alt; }
+  return ps;
+}
+const CH_SYS = `당신은 과학 다큐멘터리 편집자입니다. 사용자의 요청은 다음과 같습니다: "이 대본을 분량 그대로, 오프닝 제외 {N}개 챕터로 나눠줘."
+대본 문장은 절대 고치지 않습니다. 당신은 번호가 붙은 문단들 중 각 챕터가 시작되는 문단 번호와 챕터 제목만 정합니다. 앱이 그 위치에 제목 줄을 끼워 넣습니다.
+규칙:
+- 챕터는 정확히 {N}개입니다. 첫 문단부터 챕터 1 직전까지가 '오프닝'이며, 오프닝에는 제목을 붙이지 않습니다. 오프닝은 최소 한 문단입니다(그래서 챕터 1의 시작 문단 번호는 2 이상).
+- 주제·논점이 실제로 바뀌는 지점에서 나눕니다. 이야기의 흐름(문제 제기 → 원리 → 사례 → 반전/한계 → 정리)이 자연스럽게 살아야 합니다.
+- 오프닝을 제외한 {N}개 챕터의 글자 수가 서로 너무 쏠리지 않게 비슷하게 맞춥니다(문단별 글자 수가 주어집니다).
+- 제목은 한국어 12~24자, 시청자가 궁금해할 표현으로 짓되 과장·낚시는 금지, 마침표 금지, 제목 앞에 번호나 '#'를 붙이지 않습니다. 대본에 없는 사실을 제목에 쓰지 않습니다.
+출력은 JSON 객체 하나만: {"chapters":[{"start":<문단번호>,"title":"..."}, ...]} (start는 오름차순, 서로 달라야 함)`;
+function chapterLines(paras, start, title, k) { return `#${k}. ${title}\n` + paras; }
+async function runChapters(fromFix) {
+  const p = P(), s = p.s2, N = chCount(); if (!s.final) throw new Error('먼저 최종 대본을 만드세요(②).'); if (N < 1) { return; }
+  const before = s.final, paras = paragraphsOf(before); if (paras.length < N + 1) throw new Error(`문단이 ${paras.length}개뿐이라 오프닝 + ${N}개 챕터로 나눌 수 없습니다. 문단(빈 줄) 구분을 확인해 주세요.`);
+  const lens = paras.map(x => countChars(x)); const total = lens.reduce((a, b) => a + b, 0);
+  const lv = makeLive('#s2-live', `② 챕터 나누기 — 분량 그대로 · 오프닝 제외 ${N}개`);
+  const sys = CH_SYS.replace(/\{N\}/g, N); const user = paras.map((x, i) => `[P${i + 1}] (${lens[i]}자) ${x}`).join('\n\n');
+  let ch = null, err = ''; const messages = [{ role: 'user', content: `<SCRIPT paragraphs="${paras.length}" total_chars="${total}">\n${user}\n</SCRIPT>\n오프닝 제외 ${N}개 챕터의 시작 문단 번호와 제목을 JSON으로 주세요.` }];
+  for (let k = 0; k < 2 && !ch; k++) {
+    let r; try { r = await claude({ system: sys, messages, search: false, effort: 'medium', onText: lv.onText, onTick: lv.onTick }); } catch (e) { lv.fail(e); throw e; }
+    try {
+      const j = parseJsonLoose(r.text); const a = (j.chapters || j).map(c => ({ start: Math.floor(+c.start), title: String(c.title || '').replace(/^\s*(?:#\s*\d+\s*[.)]\s*|\d+[.)]\s+)/, '').replace(/[.。]+$/, '').trim() }));
+      if (a.length !== N) throw new Error(`챕터가 ${a.length}개입니다(필요: ${N}개)`);
+      a.forEach((c, i) => { if (!(c.start >= 2 && c.start <= paras.length)) throw new Error(`시작 문단 번호 ${c.start}가 범위(2~${paras.length})를 벗어났습니다`); if (i && c.start <= a[i - 1].start) throw new Error('시작 문단 번호가 오름차순이 아닙니다'); if (!c.title) throw new Error('빈 제목이 있습니다'); });
+      ch = a;
+    } catch (e) { err = e.message; messages.push({ role: 'assistant', content: r.text }, { role: 'user', content: `형식 오류: ${err}. 규칙에 맞게 JSON만 다시 주세요.` }); }
+  }
+  if (!ch) { lv.fail(new Error(err)); throw new Error('챕터 구분 결과가 규칙에 맞지 않았습니다: ' + err); }
+  const out = []; const open = paras.slice(0, ch[0].start - 1); out.push(open.join('\n\n'));
+  ch.forEach((c, i) => { const end = i + 1 < ch.length ? ch[i + 1].start - 1 : paras.length; out.push(`#${i + 1}. ${c.title}\n` + paras.slice(c.start - 1, end).join('\n\n')); });
+  const after = out.join('\n\n');
+  const nb = countChars(stripHeadings(before)), na = countChars(after); if (nb !== na) throw new Error(`분량이 달라졌습니다(${nb}→${na}자) — 중단했습니다`);
+  const sizes = [lens.slice(0, ch[0].start - 1).reduce((a, b) => a + b, 0), ...ch.map((c, i) => lens.slice(c.start - 1, (i + 1 < ch.length ? ch[i + 1].start - 1 : paras.length)).reduce((a, b) => a + b, 0))];
+  s.plain = stripHeadings(before); s.final = after; s.chInfo = { n: N, chars: nb, sizes, titles: ch.map(c => c.title) };
+  lv.done(`✓ 챕터 ${N}개 + 오프닝 — 분량 그대로 ${nb.toLocaleString()}자`); saveNow(); renderS2();
+}
+function undoChapters() { const s = P().s2; if (!s.final) return; s.final = stripHeadings(s.final); s.chInfo = null; saveNow(); renderS2(); }
+function chInfoHTML(s) {
+  if (!s.chInfo) return ''; const c = s.chInfo, tot = c.sizes.reduce((a, b) => a + b, 0) || 1; const names = ['오프닝', ...c.titles.map((t, i) => `#${i + 1}. ${t}`)];
+  return `<div class="good">챕터 ${c.n}개 + 오프닝으로 나눴어요. 본문은 그대로이고 <b>제목 줄만 추가</b>됐습니다(분량 ${c.chars.toLocaleString()}자 → ${countChars(s.final).toLocaleString()}자). 챕터 제목 줄(<code>#N. 제목</code>)은 ③에서 2초짜리 종이 콜라주 카드로 나오고 내레이션에서는 읽지 않아요.<table class="stat"><tr><th>구간</th><th>글자 수</th><th>비율</th></tr>${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${c.sizes[i].toLocaleString()}</td><td>${Math.round(c.sizes[i] / tot * 100)}%</td></tr>`).join('')}</table></div>`;
+}
 function renderS2() {
   const s = P().s2; $('#s2-r1').style.display = s.review ? '' : 'none'; markdownBlock('#s2-review-out', s.review);
   $('#s2-r2').style.display = s.final ? '' : 'none'; if (!s.final) return;
   $('#s2-stats').innerHTML = s.stats ? statsHTML({ ...s.stats, final: countChars(s.final) }) : '';
   $('#s2-fcnt').textContent = `최종 대본 ${countChars(s.final).toLocaleString()}자`; renderQA($('#s2-qa'), s.final);
-  $('#s2-srcchk').innerHTML = checkSources(s.sources, s.seen);
+  $('#s2-srcchk').innerHTML = checkSources(s.sources, s.seen); const ci = $('#s2-chinfo'); if (ci) ci.innerHTML = chInfoHTML(s);
 }
 function scriptWithSources(script, sources) { return bodyOfKeep(script) + '\n\n출처\n' + (sources || '').trim() + '\n'; }
 const bodyOfKeep = t => String(t || '').trim();

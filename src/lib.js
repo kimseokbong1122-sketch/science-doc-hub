@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
 const newProject = (name = '새 영상') => ({
   id: uid(), name, created: Date.now(),
   s1: { orig: '', draft: '', minutes: '', cpm: 350, mode: 'time', final: '', analysis: '', verify: '', sources: '', stats: null },
-  s2: { input: '', review: '', final: '', sources: '', stats: null, auto: true },
+  s2: { input: '', review: '', final: '', sources: '', stats: null, auto: true, chN: 5, plain: '', chInfo: null },
   s3: { script: '', parsed: null, chunks: {}, planJson: '', plan: null, prompts: null, ttsMap: {}, timing: null, embedAudio: true },
   s4: { script: '', srt: '', sources: '', refTitles: '', keywords: '', pkg: null, desc: '', tags: '', koTitle: '', i18n: null },
   all: { autoApprove: true, doS3: true, doS4: true },
