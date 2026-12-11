@@ -108,6 +108,24 @@ const initScript = ({ toneB64 }) => {
   await page.click('#s1-run'); await page.waitForTimeout(300);
   A((await page.textContent('#s1-live')).includes('영상 분량'), '분량 미선택이면 실행 거부');
 
+  // 복붙 목록
+  await page.click('#nav [data-go="run"]');
+  const rlA = await page.evaluate(() => { const p = window.__hub.P(); window.__rlSave = { o: p.s1.orig, d: p.s1.draft, m: p.s1.minutes, c: p.s1.cpm, y: p.s1.ytUrl }; p.s1.ytUrl = 'https://youtu.be/MAyr4Lcf3sc'; p.s1.minutes = 20; p.s1.cpm = 350; p.s1.orig = '원본-마커-ABC'; p.s1.draft = '제미나이-마커-XYZ'; p.run = { res: {}, done: {} }; window.__hub.renderAll(); return document.querySelector('#rl-t-p1').value; });
+  A(rlA.includes('watch?v=MAyr4Lcf3sc') && rlA.includes('7,000자') && rlA.includes('원본-마커-ABC') && rlA.includes('제미나이-마커-XYZ'), '복붙 목록: 1단계 프롬프트에 링크·분량·원본·1차 대본 자동 반영');
+  await page.fill('#p-run textarea[data-bind="p.run.res.s1"]', '가'.repeat(7000) + '\n\n출처\n1. 어쩌구');
+  const rlc1 = await page.textContent('#rl-c-s1'); const p2a = await page.inputValue('#rl-t-p2a');
+  A(/7,000자/.test(rlc1) && /✓/.test(rlc1) && p2a.includes('가가가가'), '복붙 목록: 1단계 글자 수 점검 + 결과가 2단계 프롬프트에 자동 반영');
+  await page.fill('#p-run textarea[data-bind="p.run.res.s2a"]', '나'.repeat(7010) + '\n\n출처\n1. 어쩌구');
+  await page.fill('#p-run textarea[data-bind="p.run.res.s2b"]', '나'.repeat(1000) + '\n#1. 하나\n' + '나'.repeat(1500) + '\n#2. 둘\n' + '나'.repeat(1500) + '\n#3. 셋\n' + '나'.repeat(1000) + '\n#4. 넷\n' + '나'.repeat(1010) + '\n#5. 다섯\n' + '나'.repeat(1000) + '\n\n출처\n1. 어쩌구');
+  const rlc2b = await page.textContent('#rl-c-s2b'); const p31 = await page.inputValue('#rl-t-p31');
+  A(/챕터 5개/.test(rlc2b) && /본문 글자 수 그대로/.test(rlc2b) && p31.includes('#3. 셋'), '복붙 목록: 챕터 5개·본문 글자 수 동일 점검, 3단계 프롬프트에 최종 대본 반영');
+  await page.fill('#p-run textarea[data-bind="p.run.res.s4"]', '제목\n태그,' + Array.from({ length: 70 }, (_, i) => '키' + i).join(',') + '\n#a1 #a2 #a3 #a4 #a5 #a6 #a7 #a8 #a9 #a10 #a11 #a12 #a13 #a14');
+  const rlc4 = await page.textContent('#rl-c-s4'); A(/해시태그 14개/.test(rlc4) && /태그 7\d개/.test(rlc4), '복붙 목록: 해시태그·태그 글자 수 점검');
+  await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return {}; }; });
+  await page.click('[data-rlopen="p4"]'); await page.waitForTimeout(150);
+  const rlOpen = await page.evaluate(() => window.__opened[0] || ''); A(/^https:\/\/claude\.ai\/new/.test(rlOpen), '복붙 목록: 복사하고 claude.ai 새 대화 열기');
+  await page.evaluate(() => { const p = window.__hub.P(); p.run = { res: {}, done: {} }; const sv = window.__rlSave; p.s1.orig = sv.o; p.s1.draft = sv.d; p.s1.minutes = sv.m; p.s1.cpm = sv.c; p.s1.ytUrl = sv.y; window.__hub.renderAll(); });
+  await page.click('#nav [data-go="s1"]');
   // 한큐
   await page.fill('#p-s1 input[data-bind="p.s1.minutes"]', '1'); await page.evaluate(() => { const p = window.__hub.P(); p.s1.cpm = 350; p.all = { autoApprove: true, doS3: true, doS4: true }; p.s2.chN = 0; window.__hub.renderAll(); });
   await page.click('#nav [data-go="run"]'); await page.click('#run-go'); await page.waitForFunction(() => /한큐 완료|한큐 중단/.test(document.querySelector('#all-status').textContent), null, { timeout: 60000 });

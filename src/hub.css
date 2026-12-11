@@ -82,3 +82,5 @@ ol.steps{padding-left:22px;line-height:1.75} ol.steps li{margin:5px 0}
 
 .plog{margin-top:6px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#5f5547;max-height:150px;overflow:auto;border-top:1px dashed var(--ln);padding-top:5px}
 .plog span{color:#a89d89;margin-right:6px}.plog .e{color:var(--er)}.plog .o{color:#245a2c}
+
+.rl .rl-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rl-p{margin:8px 0;padding:8px 10px;border:1px dashed #d8cdb4;border-radius:8px;background:#fffdf7}.rl textarea{width:100%}

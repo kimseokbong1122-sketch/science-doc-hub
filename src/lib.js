@@ -32,6 +32,7 @@ const newProject = (name = '새 영상') => ({
   s3: { script: '', parsed: null, chunks: {}, planJson: '', plan: null, prompts: null, ttsMap: {}, timing: null, embedAudio: true },
   s4: { script: '', srt: '', sources: '', refTitles: '', keywords: '', pkg: null, desc: '', tags: '', koTitle: '', i18n: null },
   all: { autoApprove: true, doS3: true, doS4: true },
+  run: { res: {}, done: {} },
   done: {}
 });
 const LS_S = 'sdh.settings.v1', LS_P = 'sdh.projects.v1', LS_C = 'sdh.current.v1';
@@ -198,7 +199,7 @@ function progHTML(full = true) {
   else if (errK) { line = `<b>❌ ${esc(lab(errK))} 실패</b> — ${esc(PROG.msg || '로그를 확인하세요')}`; cls = 'err'; }
   else if (PROG.allMsg) { line = PROG.allMsg; cls = /^❌/.test(PROG.allMsg) ? 'err' : /^✋/.test(PROG.allMsg) ? 'wait' : 'done'; }
   else if (PROG.scope) { line = done === states.length ? '✅ 끝났어요' : '대기 중'; cls = 'done'; }
-  else line = '대기 중 — 대본을 넣고 <b>▶ 한큐</b> 또는 각 단계 버튼을 눌러요';
+  else line = '대기 중 — <b>🚀 한큐</b> 탭에 자료를 넣고 단계별 복붙 목록을 따라가거나, 각 단계 버튼을 눌러요';
   const all = PROG.allOn ? ` · 한큐 전체 경과 ${mmss(Date.now() - PROG.all0)}` : '';
   const cnt = show ? ` · ${done}/${states.length} 단계 완료${all}` : '';
   const ent = PROG.log.slice(-8); const logh = full && ent.length ? `<div class="plog">${ent.map(e => `<div class="${e.kind}"><span>${mmss(e.t - PROG.logT0)}</span> ${esc(e.msg)}</div>`).join('')}</div>` : '';

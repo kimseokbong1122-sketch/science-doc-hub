@@ -16,7 +16,7 @@ function updateGem() {
   if (msg) msg.textContent = !url ? '' : ok ? '' : '링크 형식이 아닌 것 같아요';
 }
 function updateCounts() {
-  updateGem();
+  updateGem(); updateRunList();
   const p = P(); const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
   set('#s1-ocnt', `${(p.s1.orig || '').length.toLocaleString()}자`); set('#s1-dcnt', `${countChars(p.s1.draft).toLocaleString()}자 (공백 포함 · 줄바꿈 제외)`);
   set('#run-ocnt', `${(p.s1.orig || '').length.toLocaleString()}자`); set('#run-dcnt', `${countChars(p.s1.draft).toLocaleString()}자 (공백 포함 · 줄바꿈 제외)`);
@@ -143,6 +143,6 @@ function renderAll() { renderRun(); progRender(); renderProjSel(); refreshBindin
 (async function init() {
   loadState(); const p = P(); if (!p.s1.cpm) p.s1.cpm = S.settings.cpm;
   if (!S.settings.manual && !S.settings.anthropicKey) { goto('settings'); }
-  renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. ' + (S.settings.manual ? '위 입력칸을 채우고 「한큐 시작」을 눌러 주세요.' : '설정 탭에서 API 키를 확인하세요.'), 'o');
+  renderAll(); await loadNarr(); await loadBgm(); try { if (!S.settings.anthropicKey && !localStorage.getItem('sdh.guideSeen')) { goto('guide'); localStorage.setItem('sdh.guideSeen', '1'); } } catch (e) { } $('#s3-bgmvol').value = S.bgm.vol; $('#s3-bgmvolv').textContent = S.bgm.vol; log('허브 준비 완료. ' + (S.settings.manual ? '위 3가지 칸을 채우면 아래 복붙 목록이 완성돼요.' : '설정 탭에서 API 키를 확인하세요.'), 'o');
   window.__hub = { S, P, parseScript, normalizePlan, makePlayerHTML, buildPrompts, countChars, checkSources, qaScript, fitTags, tagLen, makeZip, parseSrt, claude, runStage1, runReview, runReviewFix, runChunks, runPlan, runPackage, runTranslate, runStage3Auto, buildSubCues, srtFrom3, pullS3Script, pullS4, runNarration, runChapters, undoChapters, paragraphsOf, loadNarr, addBgmFiles, loadBgm, renderAll, s3Parsed };
 })();
