@@ -160,7 +160,12 @@ const initScript = ({ toneB64 }) => {
   const man = await (async () => {
     await page.evaluate(() => { window.__hub.S.settings.manual = true; window.__manP = window.__hub.claude({ stage: 's4', system: 'SYS-지시', messages: [{ role: 'user', content: 'USER-내용' }], search: true }).then(r => window.__manR = r.text, e => window.__manE = e.message); });
     await page.waitForSelector('#man-modal'); const progWait = await page.evaluate(() => ({ line: !!document.querySelector('#prog .pline.wait'), chips: document.querySelectorAll('#man-prog .pchip').length, txt: document.querySelector('#prog .pline').textContent.slice(0, 60) })); const prompt = await page.inputValue('#man-prompt'); const okDisabled = await page.isDisabled('#man-ok');
-    await page.fill('#man-ans', '<<<FINAL_SCRIPT>>>\n붙여넣은 답변'); await page.click('#man-ok'); await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return {}; }; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__clip = t; }, readText: async () => '<<<FINAL_SCRIPT>>>\n클립보드 답변' }, configurable: true }); } catch (e) {} });
+    await page.click('#man-open'); await page.waitForTimeout(200);
+    const openInfo = await page.evaluate(() => ({ url: window.__opened[0], clip: (window.__clip || '').length, info: document.querySelector('#man-info').textContent }));
+    await page.click('#man-paste'); await page.waitForTimeout(200);
+    const pasted = await page.inputValue('#man-ans'); const okEn = !(await page.isDisabled('#man-ok'));
+    await page.click('#man-ok'); await page.waitForTimeout(200);
     const r1 = await page.evaluate(() => window.__manR);
     await page.evaluate(() => { window.__manP = window.__hub.claude({ stage: 's1', skippable: true, system: 'S2', messages: [{ role: 'user', content: 'U2' }, { role: 'assistant', content: 'A2' }, { role: 'user', content: 'U3' }] }).catch(e => window.__manE = (e.manualSkip ? 'SKIP:' : '') + e.message); });
     await page.waitForSelector('#man-modal'); const p2 = await page.inputValue('#man-prompt'); await page.click('#man-skip'); await page.waitForTimeout(200);
@@ -169,10 +174,11 @@ const initScript = ({ toneB64 }) => {
     await page.evaluate(() => { const p = window.__hub.P(); window.__keepFinal = p.s2.final; const paras = []; for (let i = 1; i <= 8; i++) paras.push('문단 ' + i + ' 입니다. 북극곰은 얼음 위에서 사냥합니다.'); p.s2.final = paras.join('\n\n'); p.s2.chN = 2; window.__chP = window.__hub.runChapters().then(() => window.__chDone = true, e => window.__chErr = e.message); });
     await page.waitForSelector('#man-modal'); await page.fill('#man-ans', '```json\n{"chapters":[{"start":3,"title":"처음 이야기"},{"start":6,"title":"두번째 이야기"}]}\n```'); await page.click('#man-ok'); await page.waitForTimeout(400);
     const ch2 = await page.evaluate(() => { const p = window.__hub.P(); const f = p.s2.final; const o = { done: window.__chDone, err: window.__chErr, heads: f.split('\n').filter(l => /^#\d/.test(l)) }; p.s2.final = window.__keepFinal; p.s2.chN = 0; window.__hub.S.settings.manual = false; return o; });
-    return { pw: progWait, after: await page.evaluate(() => !document.querySelector('#prog .pline.wait')), prompt, okDisabled, r1, p2, e2, ch2, calls: (await page.evaluate(() => window.__reqs.length)) - nreq };
+    return { openInfo, pasted, okEn, pw: progWait, after: await page.evaluate(() => !document.querySelector('#prog .pline.wait')), prompt, okDisabled, r1, p2, e2, ch2, calls: (await page.evaluate(() => window.__reqs.length)) - nreq };
   })();
   A(man.prompt.includes('SYS-지시') && man.prompt.includes('USER-내용') && man.prompt.includes('웹 검색'), '수동 모드: 프롬프트(지시문+요청+검색 안내) 생성');
-  A(man.okDisabled && man.r1.includes('붙여넣은 답변'), '수동 모드: 붙여넣기 전엔 적용 비활성, 적용하면 응답으로 사용');
+  A(man.okDisabled && man.r1.includes('클립보드 답변'), '수동 모드: 붙여넣기 전엔 적용 비활성, 적용하면 응답으로 사용');
+  A(/^https:\/\/claude\.ai\/new/.test(man.openInfo.url || '') && man.openInfo.clip > 20 && man.okEn && man.pasted.includes('클립보드 답변'), '수동 모드: 한 번에 복사+claude.ai 새 대화 열기, 답변 붙여넣기 버튼');
   A(man.p2.includes('[Claude의 이전 답변]') && man.e2.startsWith('SKIP:'), '수동 모드: 다중 대화 프롬프트 + 보정 건너뛰기');
   A(man.ch2.done && man.ch2.heads.length === 2 && man.ch2.heads[0] === '#1. 처음 이야기', '수동 모드로 챕터 나누기 완료');
   A(man.pw && man.pw.line && man.pw.chips === 7 && man.after, '진행 현황: 수동 모드 대기 시 ✋ 안내 + 팝업 안에도 표시 + 적용 후 해제');

@@ -222,23 +222,34 @@ function manualClaude(o) {
     const ov = document.createElement('div'); ov.id = 'man-modal'; ov.innerHTML = `<div class="man-box">
       <h3 style="margin:0 0 6px">✋ 수동 모드 · ${esc(title)} <span class="hint">(${MAN_N}번째 요청)</span></h3>
       <ol class="steps" style="margin:6px 0">
-        <li><b>프롬프트 복사</b>를 눌러요.</li>
-        <li><b>claude.ai</b>에서 <b>새 대화</b>를 열어 붙여넣고 보내요${o.search ? ' (웹 검색 켜기 권장)' : ''}.</li>
-        <li>답변이 끝나면 답변 아래 <b>복사 버튼</b>으로 <b>전체</b>를 복사해, 아래 칸에 붙여넣고 <b>적용</b>을 눌러요.</li>
+        <li>아래 <b>파란 버튼</b>을 누르면 프롬프트가 <b>복사</b>되고 <b>claude.ai 새 대화</b>가 새 탭으로 열려요.</li>
+        <li>열린 탭의 입력칸에 <b>붙여넣기(Ctrl+V)</b> 하고 보내요${o.search ? ' (웹 검색 켜기 권장)' : ''}. (이미 채워져 있으면 그냥 보내요)</li>
+        <li>답변이 끝나면 답변 아래 <b>복사 버튼</b>을 누르고, 이 탭으로 돌아와 <b>"📋 복사한 답변 붙여넣기"</b> → <b>적용</b>.</li>
       </ol>
-      <div class="btns"><button class="b pri" id="man-copy">프롬프트 복사</button><span class="hint" id="man-info">${prompt.length.toLocaleString()}자</span></div>
+      <div class="btns"><button class="b pri" id="man-open">🚀 복사하고 claude.ai 새 대화 열기</button><button class="b" id="man-copy">프롬프트 복사만</button><span class="hint" id="man-info">${prompt.length.toLocaleString()}자</span></div>
       <details><summary class="hint">프롬프트 미리보기</summary><textarea readonly id="man-prompt" style="min-height:140px"></textarea></details>
-      <label class="f" style="margin-top:8px">Claude의 답변 (전체 붙여넣기)</label>
+      <div class="btns" style="margin-top:8px"><label class="f" style="margin:0">Claude의 답변 (전체 붙여넣기)</label><button class="b" id="man-paste">📋 복사한 답변 붙여넣기</button></div>
       <textarea id="man-ans" style="min-height:200px" placeholder="여기에 붙여넣으세요"></textarea>
       <div class="btns"><button class="b pri" id="man-ok" disabled>적용</button>${o.skippable ? '<button class="b" id="man-skip">이 보정은 건너뛰기</button>' : ''}<button class="b" id="man-cancel" style="color:var(--er)">중단</button></div></div>`;
     ov.querySelector('.man-box').insertAdjacentHTML('afterbegin', '<div id="man-prog" class="prog-in"></div>'); document.body.appendChild(ov); progWait(true, title, MAN_N); log(`수동 모드: 「${title}」 프롬프트 ${prompt.length.toLocaleString()}자를 만들었어요 → 팝업에서 복사·붙여넣기를 기다리는 중 (${MAN_N}번째 요청)`); const q = s => ov.querySelector(s); q('#man-prompt').value = prompt; const ans = q('#man-ans');
-    const close = () => { ov.remove(); progWait(false); };
+    const close = () => { ov.remove(); progWait(false); if (ov._vis) document.removeEventListener('visibilitychange', ov._vis); };
     q('#man-copy').onclick = async () => { await copyText(prompt); q('#man-info').textContent = '✓ 복사했어요 — claude.ai에 붙여넣으세요'; };
+    q('#man-open').onclick = async () => {
+      await copyText(prompt); const enc = encodeURIComponent(prompt); const url = enc.length < 5500 ? 'https://claude.ai/new?q=' + enc : 'https://claude.ai/new';
+      const w = window.open(url, '_blank', 'noopener'); log('claude.ai 새 대화를 열었어요 — 프롬프트는 클립보드에 복사됨(입력칸이 비어 있으면 Ctrl+V)');
+      q('#man-info').textContent = w ? '✓ 복사 완료 · 새 탭이 열렸어요. 입력칸이 비어 있으면 Ctrl+V로 붙여넣고 보내세요.' : '✓ 복사 완료 · 탭이 차단됐어요 — claude.ai를 직접 열어 Ctrl+V 하세요.';
+    };
+    q('#man-paste').onclick = async () => {
+      try { const t = await navigator.clipboard.readText(); if (!t.trim()) throw new Error('empty'); ans.value = t; ans.oninput(); q('#man-info').textContent = `✓ 클립보드에서 ${t.length.toLocaleString()}자를 붙여넣었어요 — 내용을 확인하고 「적용」을 누르세요`; }
+      catch (e) { q('#man-info').textContent = '클립보드를 읽지 못했어요 — 아래 칸을 클릭하고 Ctrl+V로 붙여넣어 주세요.'; ans.focus(); }
+    };
+    const onVis = () => { if (document.visibilityState === 'visible' && !ans.value.trim() && document.body.contains(ov)) { q('#man-info').textContent = '돌아오셨네요! 답변을 복사했다면 「📋 복사한 답변 붙여넣기」를 눌러 주세요'; } };
+    document.addEventListener('visibilitychange', onVis); ov._vis = onVis;
     ans.oninput = () => { q('#man-ok').disabled = !ans.value.trim(); };
     q('#man-ok').onclick = () => { const text = ans.value.trim(); close(); o.onText && o.onText(text, text); log(`답변 ${text.length.toLocaleString()}자를 받았어요 → 앱이 결과를 분석·저장하는 중`, 'o'); resolve({ text, urls: new Set(), usage: { in: 0, out: 0 }, truncated: false }); };
     const sk = q('#man-skip'); if (sk) sk.onclick = () => { close(); reject(Object.assign(new Error('보정을 건너뛰었습니다.'), { manualSkip: true })); };
     q('#man-cancel').onclick = () => { close(); reject(new Error('수동 입력을 중단했습니다.')); };
-    q('#man-copy').focus();
+    q('#man-open').focus();
   });
 }
 async function claude(o) {
